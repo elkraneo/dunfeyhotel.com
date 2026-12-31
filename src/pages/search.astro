@@ -5,9 +5,10 @@ import Base from "../layouts/Base.astro";
 <Base
   title="Search"
   description="Full-text search across every session, code snippet, document and dispatch."
+  barOpen
   searchable={false}
 >
-  <section class="hero">
+  <section class="hero search-hero">
     <p class="kicker">The concierge</p>
     <h1>Search the registry.</h1>
     <p class="lede">
@@ -19,10 +20,13 @@ import Base from "../layouts/Base.astro";
 
   <div class="s-controls">
     <p class="meta" id="s-count" role="status"></p>
-    <label class="s-lost-toggle">
-      <input type="checkbox" id="s-lost-check" checked />
-      Include lost &amp; found results
-    </label>
+    <span class="s-actions">
+      <button type="button" class="linkish s-top-filters" id="s-top-filters">↑ Filters</button>
+      <label class="s-lost-toggle">
+        <input type="checkbox" id="s-lost-check" checked />
+        Include lost &amp; found results
+      </label>
+    </span>
   </div>
   <ol class="plain search-results" id="s-results" data-dh-reactive></ol>
   <p><button type="button" class="watch secondary" id="s-more" hidden>More results</button></p>
@@ -199,10 +203,14 @@ import Base from "../layouts/Base.astro";
       timer = setTimeout(run, 120);
     });
     run();
-    // The search box lives in the front desk — make sure it's open and ready
-    // on this page, whatever the global collapsed state.
-    document.querySelector(".registry-bar")?.setAttribute("open", "");
-    document.getElementById("dh-q")?.focus();
+    document.getElementById("s-top-filters")?.addEventListener("click", () => {
+      const bar = document.querySelector(".registry-bar");
+      bar?.setAttribute("open", "");
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      bar?.scrollIntoView({ behavior, block: "start" });
+      document.getElementById("dh-q")?.focus({ preventScroll: true });
+    });
+    document.getElementById("dh-q")?.focus({ preventScroll: true });
   </script>
 </Base>
 
@@ -238,13 +246,56 @@ import Base from "../layouts/Base.astro";
     border-bottom: 2px solid var(--brass);
   }
 
+  main:has(.search-hero) {
+    padding-block: 1rem 3.5rem;
+  }
+
+  .search-hero {
+    padding-block: 0.2rem 0.9rem;
+    margin-block-end: 0.85rem;
+  }
+
+  .search-hero .kicker {
+    margin-block-end: 0.25rem;
+  }
+
+  .search-hero h1 {
+    font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+  }
+
+  .search-hero .lede {
+    font-size: 0.92rem;
+    margin: 0.35rem 0 0;
+  }
+
   .s-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.6rem 1.2rem;
-    margin-block: 0.4rem 0.8rem;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding-block: 0.55rem;
+    margin-block: 0 0.4rem;
+  }
+
+  .registry-bar[open] ~ main .s-controls {
+    position: sticky;
+    top: -1px;
+    z-index: 20;
+  }
+
+  .s-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.1rem;
+  }
+
+  .s-top-filters {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
   }
 
   .s-lost-toggle {

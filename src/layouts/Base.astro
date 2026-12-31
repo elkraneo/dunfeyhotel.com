@@ -3,7 +3,7 @@ import "../styles/global.css";
 import RegistryBar from "../components/RegistryBar.astro";
 import { aggregates, sessions, years } from "../lib/data.js";
 
-const { title, description, ogImage, wide = false, searchable = true } = Astro.props;
+const { title, description, ogImage, wide = false, barOpen = wide, searchable = true } = Astro.props;
 
 const path = Astro.url.pathname;
 // Years and topics are indexed on the homepage registry; text search lives in
@@ -113,7 +113,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
           </select>
         </nav>
       </header>
-      <RegistryBar open={wide} />
+      <RegistryBar open={barOpen} />
       <main id="main" data-pagefind-body={searchable ? "" : undefined}>
         <slot />
       </main>

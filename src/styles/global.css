@@ -90,6 +90,7 @@
   --chip-border-tint: 24%;
   --chip-tint-hover: 14%;
   --chip-border-hover: 50%;
+  --paper: #ffffff;
   --paper-deep: #f5f5f7;
   --ink: #1d1d1f;
   --ink-soft: #58585d;
@@ -108,6 +109,7 @@
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display",
     "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
 }
 
 /* Theme: Cupertino Night */
@@ -997,13 +999,12 @@ table[data-dh-reactive] td a:hover {
   padding-block: 0.55rem;
 }
 
-/* On phones the open front desk is taller than the screen — sticking it would
-   trap the viewport, so let it scroll away with the page; collapsed (just the
-   summary) it still sticks as a thin bar. */
-@media (max-width: 760px) {
-  .registry-bar[open] {
-    position: static;
-  }
+/* An open front desk is tall enough to eat a large share of the viewport on
+   both desktop and mobile — let it scroll away naturally with the page.
+   Collapsed (just the summary line) it stays sticky as a thin bar. */
+.registry-bar[open] {
+  position: static;
+  box-shadow: none;
 }
 
 .registry-bar summary {
