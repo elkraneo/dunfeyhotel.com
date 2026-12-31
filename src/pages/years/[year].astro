@@ -25,6 +25,7 @@ const next = years[idx + 1];
 ---
 
 <Base title={event.name}>
+  <p class="visually-hidden"><span data-pagefind-filter="year">{String(year)}</span></p>
   <section class="hero">
     <p class="kicker">
       {prev && <a href={`/years/${prev}/`}>← {prev}</a>}
@@ -43,7 +44,7 @@ const next = years[idx + 1];
   <p class="meta">
     <a href={`/years/${year}/resources/`}>Related resources catalog</a> ·{" "}
     <a href={`/years/${year}/resources.tsv`}>.tsv</a> ·{" "}
-    <a href={`/observatory/?year=${year}`}>Open in observatory</a>
+    <a href={`/observatory/?years=${year}`}>Open in observatory</a>
   </p>
 
   <div class="session-controls">

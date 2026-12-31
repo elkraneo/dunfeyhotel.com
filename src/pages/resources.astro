@@ -97,7 +97,7 @@ const total = resources.length;
       if (t === null) b.textContent = "All";
       else {
         b.innerHTML = icons[t] ?? "";
-        b.append(` ${labels[t] ?? t}`);
+        b.append(labels[t] ?? t);
       }
       b.dataset.value = t ?? "";
       typeChips.append(b);

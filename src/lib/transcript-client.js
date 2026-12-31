@@ -20,8 +20,15 @@ export const transcriptUrl = (sessionId, seg) => {
 };
 
 const pad = (n, w = 2) => String(n).padStart(w, "0");
-const stamp = (sec) =>
-  `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(Math.floor(sec % 60))},${pad(Math.round((sec % 1) * 1000), 3)}`;
+const stamp = (sec) => {
+  const totalMs = Math.max(0, Math.round(sec * 1000));
+  const ms = totalMs % 1000;
+  const totalSec = Math.floor(totalMs / 1000);
+  const s = totalSec % 60;
+  const m = Math.floor(totalSec / 60) % 60;
+  const h = Math.floor(totalSec / 3600);
+  return `${pad(h)}:${pad(m)}:${pad(s)},${pad(ms, 3)}`;
+};
 
 const entriesOf = (json) => Object.values(json)[0]?.transcript ?? [];
 

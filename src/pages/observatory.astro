@@ -401,7 +401,7 @@ const spanYears = years.length;
       for (const d of data) {
         if (!total) break;
         const frac = d.value / total;
-        const a1 = a0 + frac * TAU;
+        const a1 = frac >= 0.9999 ? a0 + TAU - 0.0001 : a0 + frac * TAU;
         const mid = (a0 + a1) / 2;
         const active = !hasSel || sel.has(d.id);
         const pct = Math.round(frac * 100);
@@ -480,12 +480,12 @@ const spanYears = years.length;
     const PREVIEW = 24;
 
     function matchingSessions() {
-      const active = activeSet();
-      const q = F().q.toLowerCase();
+      const f = F();
+      const q = f.q.toLowerCase();
       return sessions.filter(
         (s) =>
           yearIn(s.y) &&
-          s.k.some((id) => active.has(id)) &&
+          (f.topics.size === 0 || s.k.some((id) => f.topics.has(id))) &&
           (!q || s.t.toLowerCase().includes(q))
       );
     }
@@ -533,7 +533,7 @@ const spanYears = years.length;
           if (titleLink) titleLink.textContent = s.t;
           rows.append(row);
         });
-        mount("cross-results", rows);
+        byId("cross-results").replaceChildren(rows);
         moreButton.hidden = state.expanded || list.length <= PREVIEW;
         moreButton.textContent = `Show all ${list.length}`;
       } else {
@@ -577,7 +577,7 @@ const spanYears = years.length;
           li.append(meta);
           ul.append(li);
         }
-        mount("cross-results", ul);
+        byId("cross-results").replaceChildren(ul);
         moreButton.hidden = state.expanded || list.length <= PREVIEW * 2;
         moreButton.textContent = `Show all ${list.length}`;
       }
@@ -656,32 +656,39 @@ const spanYears = years.length;
         ["Topic", m.label],
         perTopic.map((d) => [d.topic, fmt(d.value)])
       );
-      mount(
-        "plot-distribution",
-        Plot.plot({
-          width: widthOf("panel-distribution"),
-          height: perTopic.length * 26 + 54,
-          marginLeft: 200,
-          style: { fontSize: "12.5px" },
-          x: {
-            label: m.label,
-            grid: true,
-            nice: true,
-            ...valScale(m, Math.max(0, ...perTopic.map((d) => d.value))),
-          },
-          y: { label: null },
-          marks: [
-            Plot.barX(perTopic, {
-              x: "value",
-              y: "topic",
-              rx: barRx(),
-              sort: { y: "-x" },
-              fill: (d) => topicColor.get(d.id),
-              tip: true,
-            }),
-          ],
-        })
-      );
+      if (perTopic.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "meta";
+        empty.textContent = "No sessions in this selection.";
+        byId("plot-distribution").replaceChildren(empty);
+      } else {
+        mount(
+          "plot-distribution",
+          Plot.plot({
+            width: widthOf("panel-distribution"),
+            height: perTopic.length * 26 + 54,
+            marginLeft: 200,
+            style: { fontSize: "12.5px" },
+            x: {
+              label: m.label,
+              grid: true,
+              nice: true,
+              ...valScale(m, Math.max(0, ...perTopic.map((d) => d.value))),
+            },
+            y: { label: null },
+            marks: [
+              Plot.barX(perTopic, {
+                x: "value",
+                y: "topic",
+                rx: barRx(),
+                sort: { y: "-x" },
+                fill: (d) => topicColor.get(d.id),
+                tip: true,
+              }),
+            ],
+          })
+        );
+      }
 
       // B2 · topic share donut — every topic, scoped by year only, so it
       // reads as a share of the whole; the selection just colours the ring.
@@ -755,80 +762,87 @@ const spanYears = years.length;
             ),
           ])
       );
-      mount(
-        "plot-lines",
-        Plot.plot({
-          width: widthOf("panel-lines"),
-          height: 340,
-          marginLeft: 46,
-          style: { fontSize: "12.5px" },
-          x: {
-            tickFormat: shortYear,
-            label: null,
-            ticks: spanYears,
-            domain: single ? [yMin - 0.5, yMax + 0.5] : [yMin, yMax],
-          },
-          y: {
-            label: m.label,
-            grid: true,
-            nice: true,
-            ...valScale(m, Math.max(0, ...lineData.map((d) => d.value))),
-          },
-          marks: [
-            F().years.size
-              ? Plot.ruleX([...F().years], { stroke: css("--ink"), strokeDasharray: "3,3" })
-              : null,
-            Plot.line(lineData, {
-              x: "year",
-              y: "value",
-              z: "topic",
-              stroke: (d) => colorOf(d.id),
-              strokeWidth: 1.8,
-              curve: "monotone-x",
-            }),
-            Plot.dot(lineData, {
-              x: "year",
-              y: "value",
-              z: "topic",
-              fill: (d) => topicColor.get(d.id),
-              r: 2.5,
-              tip: { format: { x: (y: number) => yearLabel(y) } },
-              channels: { topic: "topic" },
-            } as Plot.DotOptions),
-            // One glyph at each line's end as identifier; endpoints are
-            // nudged apart so they never stack. Black line art, so skipped
-            // on dark themes.
-            !(document.documentElement.dataset.theme ?? "").includes("night")
-              ? Plot.image(
-                  (() => {
-                    const ends = Object.values(
-                      lineData.reduce<Record<number, LineDatum>>((acc, d) => {
-                        if (!acc[d.id] || d.year > acc[d.id].year) acc[d.id] = { ...d };
-                        return acc;
-                      }, {})
-                    ).sort((a, b) => a.value - b.value);
-                    const maxVal = Math.max(1, ...lineData.map((d) => d.value));
-                    const sep = (maxVal * 17) / 280; // ≈17px in data units
-                    let prev = -Infinity;
-                    for (const e of ends) {
-                      e.iconY = Math.max(e.value, prev + sep);
-                      prev = e.iconY;
+      if (lineData.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "meta";
+        empty.textContent = "No sessions in this selection.";
+        byId("plot-lines").replaceChildren(empty);
+      } else {
+        mount(
+          "plot-lines",
+          Plot.plot({
+            width: widthOf("panel-lines"),
+            height: 340,
+            marginLeft: 46,
+            style: { fontSize: "12.5px" },
+            x: {
+              tickFormat: shortYear,
+              label: null,
+              ticks: spanYears,
+              domain: single ? [yMin - 0.5, yMax + 0.5] : [yMin, yMax],
+            },
+            y: {
+              label: m.label,
+              grid: true,
+              nice: true,
+              ...valScale(m, Math.max(0, ...lineData.map((d) => d.value))),
+            },
+            marks: [
+              F().years.size
+                ? Plot.ruleX([...F().years], { stroke: css("--ink"), strokeDasharray: "3,3" })
+                : null,
+              Plot.line(lineData, {
+                x: "year",
+                y: "value",
+                z: "topic",
+                stroke: (d) => colorOf(d.id),
+                strokeWidth: 1.8,
+                curve: "monotone-x",
+              }),
+              Plot.dot(lineData, {
+                x: "year",
+                y: "value",
+                z: "topic",
+                fill: (d) => topicColor.get(d.id),
+                r: 2.5,
+                tip: { format: { x: (y: number) => yearLabel(y) } },
+                channels: { topic: "topic" },
+              } as Plot.DotOptions),
+              // One glyph at each line's end as identifier; endpoints are
+              // nudged apart so they never stack. Black line art, so skipped
+              // on dark themes.
+              !(document.documentElement.dataset.theme ?? "").includes("night")
+                ? Plot.image(
+                    (() => {
+                      const ends = Object.values(
+                        lineData.reduce<Record<number, LineDatum>>((acc, d) => {
+                          if (!acc[d.id] || d.year > acc[d.id].year) acc[d.id] = { ...d };
+                          return acc;
+                        }, {})
+                      ).sort((a, b) => a.value - b.value);
+                      const maxVal = Math.max(1, ...lineData.map((d) => d.value));
+                      const sep = (maxVal * 17) / 280; // ≈17px in data units
+                      let prev = -Infinity;
+                      for (const e of ends) {
+                        e.iconY = Math.max(e.value, prev + sep);
+                        prev = e.iconY;
+                      }
+                      return ends;
+                    })(),
+                    {
+                      x: "year",
+                      y: "iconY",
+                      src: (d) => topicGlyph.get(d.id),
+                      width: 15,
+                      height: 15,
+                      dx: 12,
                     }
-                    return ends;
-                  })(),
-                  {
-                    x: "year",
-                    y: "iconY",
-                    src: (d) => topicGlyph.get(d.id),
-                    width: 15,
-                    height: 15,
-                    dx: 12,
-                  }
-                )
-              : null,
-          ].filter(Boolean),
-        })
-      );
+                  )
+                : null,
+            ].filter(Boolean),
+          })
+        );
+      }
 
       renderCrossSection();
     }

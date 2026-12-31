@@ -68,7 +68,7 @@ const byYearGroups = years
     <SessionViewToggle />
   </div>
   {byYearGroups.map(({ year, talks: group }) => (
-    <section class="block" aria-labelledby={`y-${year}`}>
+    <section class="block" aria-labelledby={`y-${year}`} data-year-group>
       <h2 class="kicker" id={`y-${year}`}>
         <a href={`/years/${year}/`}>WWDC{String(year).slice(2)}</a> · {group.length}
       </h2>

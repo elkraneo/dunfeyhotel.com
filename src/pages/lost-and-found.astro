@@ -93,6 +93,15 @@ const { counts } = lostAndFound;
     const PREVIEW = 60;
     const F = (): DhFilter =>
       window.dhFilter ?? { years: new Set(), topics: new Set(), q: "" };
+    const hashTarget = () => {
+      if (!location.hash) return "";
+      try {
+        return decodeURIComponent(location.hash.slice(1));
+      } catch {
+        return location.hash.slice(1);
+      }
+    };
+    let pendingScrollHash = hashTarget();
 
     const rowsEl = document.getElementById("lf-rows")!;
     const countEl = document.getElementById("lf-count")!;
@@ -137,10 +146,17 @@ const { counts } = lostAndFound;
       });
       countEl.textContent = `${list.length.toLocaleString("en")} delisted items`;
 
+      const target = pendingScrollHash;
+      if (target && !state.expanded) {
+        const targetIndex = list.findIndex((x) => String(x.id) === target);
+        if (targetIndex >= PREVIEW) state.expanded = true;
+      }
+
       const visible = state.expanded ? list : list.slice(0, PREVIEW);
       rowsEl.replaceChildren(
         ...visible.map((x) => {
           const tr = document.createElement("tr");
+          tr.id = String(x.id);
           if (x.recoverable === false) tr.className = "lf-gone";
 
           // Item: kind/type icon + title (+ topic).
@@ -190,12 +206,21 @@ const { counts } = lostAndFound;
       );
       moreEl.hidden = state.expanded || list.length <= PREVIEW;
       moreEl.textContent = `Show all ${list.length.toLocaleString("en")}`;
+
+      if (target) {
+        pendingScrollHash = "";
+        document.getElementById(target)?.scrollIntoView({ block: "center" });
+      }
     }
 
     const SESSION_ICON =
       '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="9" rx="1.5"/><path d="M6.5 6.2 10 8l-3.5 1.8z" fill="currentColor" stroke="none"/></svg>';
 
     render();
+    addEventListener("hashchange", () => {
+      pendingScrollHash = hashTarget();
+      render();
+    });
     addEventListener("dh-filter", () => {
       state.expanded = false;
       render();
@@ -220,5 +245,9 @@ const { counts } = lostAndFound;
     text-decoration: line-through;
     text-decoration-color: var(--rule-strong);
     opacity: 0.85;
+  }
+  #lf-rows tr:target {
+    background: var(--paper-deep);
+    outline: 1px solid var(--brass);
   }
 </style>

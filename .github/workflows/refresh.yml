@@ -67,7 +67,7 @@ jobs:
       - name: Bump data pointer (deploys via Coolify webhook)
         run: |
           git add data etl/youtube-map.json
-          if [ -n "$(git status --porcelain --cached)" ]; then
+          if ! git diff --cached --quiet; then
             git config user.name "dunfey-refresh"
             git config user.email "refresh@dunfeyhotel.com"
             git commit -m "Automated refresh: $(date -u +%F)"

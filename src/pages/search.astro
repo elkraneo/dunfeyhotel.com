@@ -33,7 +33,7 @@ import Base from "../layouts/Base.astro";
     const moreEl = document.getElementById("s-more");
     const lostCheck = document.getElementById("s-lost-check");
     const F = () => window.dhFilter ?? { years: new Set(), topics: new Set(), q: "" };
-    const isLost = (url) => url.startsWith("/lost-and-found/");
+    const isLost = (url) => url.startsWith("/lost-and-found/#");
     let includeLost = true;
 
     const esc = (s) =>
@@ -47,9 +47,16 @@ import Base from "../layouts/Base.astro";
       return bits;
     };
 
-    // Drop the year/topic chips (keep the query) and reload so the front desk
-    // re-syncs cleanly — avoids duplicating its internal sync logic here.
+    // Drop the year/topic chips (keep the query) in-place; fall back to a
+    // reload only if the front desk buttons are unavailable.
     const clearFilters = () => {
+      const clearYears = document.querySelector('#dh-years button[data-value=""]');
+      const clearTopics = document.querySelector('#dh-topics button[data-value=""]');
+      if (clearYears && clearTopics) {
+        clearYears.click();
+        clearTopics.click();
+        return;
+      }
       try {
         const stored = JSON.parse(sessionStorage.getItem("dh-filter") || "{}");
         stored.topics = [];
@@ -72,6 +79,7 @@ import Base from "../layouts/Base.astro";
     let shown = PAGE;
     let lastResults = [];
     let renderGen = 0;
+    let searchGen = 0;
 
     moreEl.addEventListener("click", () => {
       shown += PAGE;
@@ -89,7 +97,6 @@ import Base from "../layouts/Base.astro";
         const d = await lastResults[i].data();
         if (gen !== renderGen) return;
         i++;
-        if (!includeLost && isLost(d.url)) continue;
         items.push(d);
       }
       resultsEl.replaceChildren(
@@ -138,21 +145,32 @@ import Base from "../layouts/Base.astro";
     let timer;
     async function run() {
       if (!pagefind) return;
+      const gen = ++searchGen;
       const f = F();
-      const filters = {};
-      if (f.years.size) filters.year = [...f.years].map(String);
-      if (f.topics.size)
-        filters.topic = [...f.topics]
-          .map((id) => window.dhTopicTitles?.[id])
-          .filter(Boolean);
       const q = f.q || null;
-      if (!q && !Object.keys(filters).length) {
+      if (!q && !f.years.size && !f.topics.size) {
+        // Cancel any in-flight list render from a prior query.
+        renderGen++;
+        lastResults = [];
         countEl.textContent = "Type to search, or filter by year and topic.";
         resultsEl.replaceChildren();
         moreEl.hidden = true;
         return;
       }
+      const filters = {};
+      if (f.years.size) filters.year = { any: [...f.years].map(String) };
+      if (f.topics.size) {
+        const topics = [...f.topics]
+          .map((id) => window.dhTopicTitles?.[id])
+          .filter(Boolean);
+        if (topics.length) filters.topic = { any: topics };
+      }
+      if (!includeLost) filters.status = { none: ["recoverable", "removed"] };
+      // In filter-only browse mode, skip transcript records so each session
+      // appears once (full-text queries still search both page and transcript).
+      if (!q) filters.source = { none: ["transcript"] };
       const res = await pagefind.search(q, Object.keys(filters).length ? { filters } : {});
+      if (gen !== searchGen) return;
       lastResults = res.results;
       shown = PAGE;
       const bits = filterBits(f);
@@ -173,8 +191,7 @@ import Base from "../layouts/Base.astro";
 
     lostCheck.addEventListener("change", () => {
       includeLost = lostCheck.checked;
-      shown = PAGE;
-      renderList();
+      run();
     });
 
     addEventListener("dh-filter", () => {

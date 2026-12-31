@@ -7,3 +7,9 @@ node_modules/
 dist/
 .astro/
 .DS_Store
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.claude/
+.gemini/
+.codex/
+.cursor/

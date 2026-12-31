@@ -35,11 +35,13 @@ for (const file of files) {
   if (!s) continue;
   const content = await readFile(join(trDir, file), "utf8");
   await index.addCustomRecord({
-    url: `/sessions/${id}/`,
+    // Distinct fragment URL so Pagefind does not overwrite the session HTML
+    // record (which holds description, chapters, resources, and code snippets).
+    url: `/sessions/${id}/#transcript-actions`,
     content,
     language: "en",
     meta: { title: `${s.title} — transcript` },
-    filters: { year: [String(s.year)], topic: s.topics },
+    filters: { year: [String(s.year)], topic: s.topics, source: ["transcript"] },
   });
   added++;
 }
@@ -81,6 +83,14 @@ try {
   console.log("no lost-and-found dataset; skipping lost records —", e.message);
 }
 
-await index.writeFiles({ outputPath: join(dist, "pagefind") });
+const outPath = join(dist, "pagefind");
+const { errors } = await index.writeFiles({ outputPath: outPath });
 await pagefind.close();
+if (errors?.length) {
+  throw new Error(`Pagefind write errors:\n${errors.join("\n")}`);
+}
+const entry = JSON.parse(await readFile(join(outPath, "pagefind-entry.json"), "utf8"));
+if (!entry?.languages?.en?.page_count) {
+  throw new Error("Pagefind entry JSON is empty or malformed");
+}
 console.log(`search index written · ${added} transcripts · ${lostAdded} lost & found indexed`);

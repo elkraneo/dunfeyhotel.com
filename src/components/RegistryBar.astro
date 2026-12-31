@@ -65,17 +65,26 @@ const topicData = topics.map((t) => ({ id: t.id, title: t.title, glyph: t.glyph 
     const topicBySlug = new Map(topicData.map((t) => [slug(t.title), t]));
     const slugOfId = new Map(topicData.map((t) => [t.id, slug(t.title)]));
 
+    const validYear = (v) => (allYears.includes(Number(v)) ? Number(v) : null);
+    const hasFilterParams =
+      params.has("years") || params.has("year") || params.has("topics") || params.has("q");
+    const fallbackYears = hasFilterParams
+      ? []
+      : (stored.years ?? []).filter((y) => allYears.includes(y));
+    const fallbackTopics = hasFilterParams
+      ? []
+      : (stored.topics ?? []).filter((id) => topicData.some((t) => t.id === id));
+    const fallbackQ = hasFilterParams ? "" : (stored.q ?? "");
+
     window.dhTopicTitles = Object.fromEntries(topicData.map((t) => [t.id, t.title]));
     window.dhFilter = {
       years: new Set(
-        fromParam("years", (v) => (allYears.includes(Number(v)) ? Number(v) : null)) ??
-          (stored.years ?? []).filter((y) => allYears.includes(y))
+        fromParam("years", validYear) ?? fromParam("year", validYear) ?? fallbackYears
       ),
       topics: new Set(
-        fromParam("topics", (v) => topicBySlug.get(v)?.id ?? null) ??
-          (stored.topics ?? []).filter((id) => topicData.some((t) => t.id === id))
+        fromParam("topics", (v) => topicBySlug.get(v)?.id ?? null) ?? fallbackTopics
       ),
-      q: params.get("q") ?? stored.q ?? "",
+      q: params.get("q") ?? fallbackQ,
     };
 
     const F = window.dhFilter;
@@ -91,7 +100,9 @@ const topicData = topics.map((t) => ({ id: t.id, title: t.title, glyph: t.glyph 
       if (F.years.size === allYears.length) F.years.clear();
       if (F.topics.size === topicData.length) F.topics.clear();
       const p = new URLSearchParams(location.search);
-      F.years.size ? p.set("years", [...F.years].sort().join(",")) : p.delete("years");
+      F.years.size
+        ? p.set("years", [...F.years].sort((a, b) => a - b).join(","))
+        : p.delete("years");
       F.topics.size
         ? p.set("topics", [...F.topics].map((id) => slugOfId.get(id)).filter(Boolean).join(","))
         : p.delete("topics");
@@ -110,7 +121,7 @@ const topicData = topics.map((t) => ({ id: t.id, title: t.title, glyph: t.glyph 
         parts.push(
           F.years.size > 4
             ? `${F.years.size} years`
-            : [...F.years].sort().map((y) => `’${String(y).slice(2)}`).join("+")
+            : [...F.years].sort((a, b) => a - b).map((y) => `’${String(y).slice(2)}`).join("+")
         );
       if (F.topics.size)
         parts.push(
@@ -138,7 +149,7 @@ const topicData = topics.map((t) => ({ id: t.id, title: t.title, glyph: t.glyph 
     function applyStaticRows() {
       document.querySelectorAll(".session-rows .session-row[data-y]").forEach((row) => {
         const y = Number(row.dataset.y);
-        const k = (row.dataset.k || "").split(",").map(Number);
+        const k = row.dataset.k ? row.dataset.k.split(",").map(Number) : [];
         const title = row.querySelector("h3")?.textContent.toLowerCase() ?? "";
         const hide =
           (F.years.size && !F.years.has(y)) ||
@@ -146,12 +157,16 @@ const topicData = topics.map((t) => ({ id: t.id, title: t.title, glyph: t.glyph 
           (F.q && !title.includes(F.q.toLowerCase()));
         row.hidden = Boolean(hide);
       });
+      document.querySelectorAll("[data-year-group]").forEach((section) => {
+        const rows = section.querySelectorAll(".session-row[data-y]");
+        if (rows.length) section.hidden = [...rows].every((r) => r.hidden);
+      });
     }
 
     for (const y of [null, ...allYears]) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "chip fob";
+      b.className = y === null ? "chip" : "chip fob";
       b.textContent = y === null ? "All years" : `’${String(y).slice(2)}`;
       b.dataset.value = y ?? "";
       yearsEl.append(b);
@@ -183,12 +198,12 @@ const topicData = topics.map((t) => ({ id: t.id, title: t.title, glyph: t.glyph 
         const img = document.createElement("img");
         img.src = t.glyph;
         img.alt = "";
-        img.width = 12;
-        img.height = 12;
+        img.width = 13;
+        img.height = 13;
         img.loading = "lazy";
         b.append(img);
       }
-      b.append(` ${t.title}`);
+      b.append(t.title);
       b.dataset.value = t.id;
       topicsEl.append(b);
     });
@@ -210,7 +225,15 @@ const topicData = topics.map((t) => ({ id: t.id, title: t.title, glyph: t.glyph 
     qEl.addEventListener("keydown", (e) => {
       if (e.key !== "Enter") return;
       const q = qEl.value.trim();
-      if (!onSearchPage && q) location.href = `/search/?q=${encodeURIComponent(q)}`;
+      if (!onSearchPage && q) {
+        F.q = q;
+        const p = new URLSearchParams();
+        if (F.years.size) p.set("years", [...F.years].sort((a, b) => a - b).join(","));
+        if (F.topics.size)
+          p.set("topics", [...F.topics].map((id) => slugOfId.get(id)).filter(Boolean).join(","));
+        p.set("q", q);
+        location.href = `/search/?${p}`;
+      }
     });
     document.getElementById("dh-clear").addEventListener("click", () => {
       F.years.clear();
