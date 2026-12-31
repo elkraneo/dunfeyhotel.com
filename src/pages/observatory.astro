@@ -40,7 +40,7 @@ const spanYears = years.length;
         <button type="button" class="chip" data-value="table">Table</button>
       </dh-chips>
       <div class="plot" id="plot-years"></div>
-      <div class="chart-table" id="data-years" hidden></div>
+      <div class="chart-table" id="data-years" tabindex="0" hidden></div>
     </figure>
     <figure class="panel" id="panel-distribution">
       <figcaption class="kicker" id="caption-distribution"></figcaption>
@@ -49,7 +49,7 @@ const spanYears = years.length;
         <button type="button" class="chip" data-value="table">Table</button>
       </dh-chips>
       <div class="plot" id="plot-distribution"></div>
-      <div class="chart-table" id="data-distribution" hidden></div>
+      <div class="chart-table" id="data-distribution" tabindex="0" hidden></div>
     </figure>
     <figure class="panel" id="panel-share">
       <figcaption class="kicker" id="caption-share"></figcaption>
@@ -58,7 +58,7 @@ const spanYears = years.length;
         <button type="button" class="chip" data-value="table">Table</button>
       </dh-chips>
       <div class="plot" id="plot-share"></div>
-      <div class="chart-table" id="data-share" hidden></div>
+      <div class="chart-table" id="data-share" tabindex="0" hidden></div>
     </figure>
     <figure class="panel wide" id="panel-lines">
       <figcaption class="kicker" id="caption-lines"></figcaption>
@@ -67,7 +67,7 @@ const spanYears = years.length;
         <button type="button" class="chip" data-value="table">Table</button>
       </dh-chips>
       <div class="plot" id="plot-lines"></div>
-      <div class="chart-table" id="data-lines" hidden></div>
+      <div class="chart-table" id="data-lines" tabindex="0" hidden></div>
     </figure>
   </div>
 
@@ -109,7 +109,6 @@ const spanYears = years.length;
   <script>
     import * as Plot from "@observablehq/plot";
     import explorerData from "../../data/normalized/explorer.json";
-    import indexData from "../../data/normalized/observatory-index.json";
     import { PALETTES } from "../lib/palettes.js";
     import { copyText, sosumiSessionUrl, sosumiUrl } from "../lib/sosumi.js";
     import type {
@@ -121,13 +120,13 @@ const spanYears = years.length;
     } from "../lib/types";
 
     const explorer = explorerData as Explorer;
-    const index = indexData as ObservatoryIndex;
 
     const { years, topics, sessionCells } = explorer;
-    const { sessions, resources } = index;
-    const resourceById = new Map<number, ObservatoryResource>(
-      resources.map((r) => [r.id, r])
-    );
+    let sessions: ObservatorySession[] = [];
+    let resources: ObservatoryResource[] = [];
+    let resourceById = new Map<number, ObservatoryResource>();
+    let indexLoaded = false;
+    let indexError = false;
 
     const topicIndex = new Map<number, number>(topics.map((t, i) => [t.id, i]));
     const palettes = PALETTES as Record<string, string[]>;
@@ -325,6 +324,7 @@ const spanYears = years.length;
 
     const crossCopyButton = byId<HTMLButtonElement>("cross-copy-md");
     crossCopyButton?.addEventListener("click", () => {
+      if (!indexLoaded) return;
       const matched = matchingSessions();
       const sortFn = syncSortOptions();
       const scope = [
@@ -551,7 +551,6 @@ const spanYears = years.length;
     }
 
     function renderCrossSection() {
-      const matched = matchingSessions();
       const summary = byId("cross-summary");
 
       kindChips.value = state.kind;
@@ -559,6 +558,14 @@ const spanYears = years.length;
       viewChips.value = state.view;
 
       const sortFn = syncSortOptions();
+      if (!indexLoaded) {
+        summary.textContent = indexError
+          ? "Could not load cross-section index."
+          : "Loading cross-section…";
+        moreButton.hidden = true;
+        return;
+      }
+      const matched = matchingSessions();
       if (state.kind === "sessions") {
         const list = [...matched].sort(sortFn as SessionSort["fn"]);
         const visible = state.expanded ? list : list.slice(0, PREVIEW);
@@ -658,8 +665,15 @@ const spanYears = years.length;
       const m = MEASURES[state.measure];
       const active = activeSet();
       const cells = sessionCells.filter((c) => active.has(c.topicId));
+      // Batch all clientWidth reads before any DOM mutation to avoid forced
+      // synchronous reflows between plots.
       const widthOf = (id: string) => Math.max(280, byId(id).clientWidth - 8);
-      const width = widthOf("panel-years");
+      const widths = {
+        years: widthOf("panel-years"),
+        distribution: widthOf("panel-distribution"),
+        share: widthOf("panel-share"),
+        lines: widthOf("panel-lines"),
+      };
       const tipYear = { format: { x: (y: number) => yearLabel(y) } };
 
 
@@ -676,7 +690,7 @@ const spanYears = years.length;
       mount(
         "plot-years",
         Plot.plot({
-          width,
+          width: widths.years,
           height: 220,
           marginLeft: 46,
           style: { fontSize: "12.5px" },
@@ -735,7 +749,7 @@ const spanYears = years.length;
         mount(
           "plot-distribution",
           Plot.plot({
-            width: widthOf("panel-distribution"),
+            width: widths.distribution,
             height: perTopic.length * 26 + 54,
             marginLeft: 200,
             style: { fontSize: "12.5px" },
@@ -786,7 +800,7 @@ const spanYears = years.length;
       mount(
         "plot-share",
         donutChart(allTopics, {
-          width: widthOf("panel-share"),
+          width: widths.share,
           total: shareTotal,
           measureLabel: m.label,
           scopeLabel: distScope,
@@ -841,7 +855,7 @@ const spanYears = years.length;
         mount(
           "plot-lines",
           Plot.plot({
-            width: widthOf("panel-lines"),
+            width: widths.lines,
             height: 340,
             marginLeft: 46,
             style: { fontSize: "12.5px" },
@@ -918,6 +932,21 @@ const spanYears = years.length;
     }
 
     render();
+    (async () => {
+      try {
+        const resp = await fetch("/data/observatory-index.json");
+        if (!resp.ok) throw new Error("fetch failed");
+        const index = (await resp.json()) as ObservatoryIndex;
+        sessions = index.sessions;
+        resources = index.resources;
+        resourceById = new Map(resources.map((r) => [r.id, r]));
+        indexLoaded = true;
+        renderCrossSection();
+      } catch {
+        indexError = true;
+        renderCrossSection();
+      }
+    })();
     let resizeTimer: ReturnType<typeof setTimeout>;
     addEventListener("resize", () => {
       clearTimeout(resizeTimer);
@@ -934,7 +963,7 @@ const spanYears = years.length;
 <style is:global>
   .observatory-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
     gap: 1.5rem 2.5rem;
   }
 

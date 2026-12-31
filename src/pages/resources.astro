@@ -30,49 +30,43 @@ const total = resources.length;
   </div>
 
   <p class="meta" id="r-count" role="status"></p>
-  <table class="ledger" data-dh-reactive>
-    <caption class="visually-hidden">Referenced resources</caption>
-    <thead>
-      <tr>
-        <th scope="col">Type</th>
-        <th scope="col">Resource</th>
-        <th scope="col">Cited in</th>
-      </tr>
-    </thead>
-    <tbody id="r-rows"></tbody>
-  </table>
+  <div class="table-wrap" tabindex="0">
+    <table class="ledger" data-dh-reactive>
+      <caption class="visually-hidden">Referenced resources</caption>
+      <thead>
+        <tr>
+          <th scope="col">Type</th>
+          <th scope="col">Resource</th>
+          <th scope="col">Cited in</th>
+        </tr>
+      </thead>
+      <tbody id="r-rows"></tbody>
+    </table>
+  </div>
   <p><button type="button" class="watch secondary" id="r-more" hidden>Show everything</button></p>
 
   <script>
-    import allResourcesJson from "../../data/normalized/resources.json";
-    import indexJson from "../../data/normalized/observatory-index.json";
     import { RESOURCE_ICONS, TYPE_LABELS } from "../lib/resource-icons.js";
-    import { sosumiUrl } from "../lib/sosumi.js";
-    import type {
-      Resource,
-      ObservatoryIndex,
-      ObservatorySession,
-    } from "../lib/types";
 
-    const allResources = allResourcesJson as Resource[];
-    const index = indexJson as ObservatoryIndex;
+    type ApiResource = {
+      id: number;
+      type: string | null;
+      title: string | null;
+      description: string | null;
+      apple: string | null;
+      sosumi: string | null;
+      sessionIds: string[];
+      delisted?: boolean;
+      lastSeen?: string;
+    };
+    type SessionMeta = { y: number; k: number[]; t: string };
+    type DhFilter = { years: Set<number>; topics: Set<number>; q: string };
+
     const icons = RESOURCE_ICONS as Record<string, string>;
     const labels = TYPE_LABELS as Record<string, string>;
 
-    type DhFilter = { years: Set<number>; topics: Set<number>; q: string };
-
-    const sessionMeta = new Map<string, ObservatorySession>(
-      index.sessions.map((s: ObservatorySession) => [s.id, s])
-    );
-
-    const all = allResources
-      .filter((r: Resource) => r.type && r.title && r.url)
-      .sort((a: Resource, b: Resource) =>
-        (a.title ?? "").localeCompare(b.title ?? "")
-      );
-    const types = [
-      ...new Set(all.map((r: Resource) => r.type)),
-    ].sort() as string[];
+    let sessionMeta = new Map<string, SessionMeta>();
+    let all: ApiResource[] = [];
 
     const state: { type: string | null; expanded: boolean } = {
       type: null,
@@ -91,18 +85,6 @@ const total = resources.length;
     const moreEl = document.getElementById("r-more")!;
     const typeChips = document.getElementById("r-type-chips")!;
 
-    for (const t of [null, ...types]) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "chip";
-      if (t === null) b.textContent = "All";
-      else {
-        b.innerHTML = icons[t] ?? "";
-        b.append(labels[t] ?? t);
-      }
-      b.dataset.value = t ?? "";
-      typeChips.append(b);
-    }
     typeChips.addEventListener("change", (e: Event) => {
       state.type = (e as CustomEvent<{ value: string }>).detail.value || null;
       state.expanded = false;
@@ -115,7 +97,7 @@ const total = resources.length;
     });
 
     // A resource matches years/topics through the sessions that cite it.
-    function matchesFilter(r: Resource, f: DhFilter) {
+    function matchesFilter(r: ApiResource, f: DhFilter) {
       if (!f.years.size && !f.topics.size) return true;
       return r.sessionIds.some((id: string) => {
         const s = sessionMeta.get(id);
@@ -129,11 +111,12 @@ const total = resources.length;
 
     function render() {
       (typeChips as HTMLElement & { value: string }).value = state.type ?? "";
+      if (!all.length) return;
 
       const f = F();
       const q = f.q.toLowerCase();
       const list = all.filter(
-        (r: Resource) =>
+        (r: ApiResource) =>
           (state.type === null || r.type === state.type) &&
           matchesFilter(r, f) &&
           (!q ||
@@ -144,7 +127,7 @@ const total = resources.length;
 
       const visible = state.expanded ? list : list.slice(0, PREVIEW);
       rowsEl.replaceChildren(
-        ...visible.map((r: Resource) => {
+        ...visible.map((r: ApiResource) => {
           const tr = document.createElement("tr");
           const typeCell = document.createElement("td");
           typeCell.className = "mono-id res-type";
@@ -152,15 +135,14 @@ const total = resources.length;
           typeCell.innerHTML = `<span class="res-icon" title="${labels[rType] ?? rType}">${icons[rType] ?? ""}</span> ${labels[rType] ?? rType}`;
           const resCell = document.createElement("td");
           const link = document.createElement("a");
-          link.href = r.url ?? "";
+          link.href = r.apple ?? "";
           link.rel = "external";
           link.textContent = r.title;
           resCell.append(link);
-          const sm = sosumiUrl(r.url);
-          if (sm) {
+          if (r.sosumi) {
             const md = document.createElement("a");
             md.className = "timestamp-link";
-            md.href = sm;
+            md.href = r.sosumi;
             md.rel = "external";
             md.setAttribute("aria-label", `${r.title} as Markdown on sosumi.ai`);
             md.textContent = ".md ↗";
@@ -198,7 +180,40 @@ const total = resources.length;
       moreEl.textContent = `Show all ${list.length.toLocaleString("en")}`;
     }
 
-    render();
+    async function init() {
+      countEl.textContent = "Loading…";
+      try {
+        const [resResp, metaResp] = await Promise.all([
+          fetch("/data/resources.json"),
+          fetch("/data/session-meta.json"),
+        ]);
+        if (!resResp.ok || !metaResp.ok) throw new Error("fetch failed");
+        const resPayload = (await resResp.json()) as { resources: ApiResource[] };
+        const metaPayload = (await metaResp.json()) as Record<string, SessionMeta>;
+        sessionMeta = new Map(Object.entries(metaPayload));
+        all = resPayload.resources
+          .filter((r) => r.type && r.title && r.apple)
+          .sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
+        const types = [...new Set(all.map((r) => r.type))].sort() as string[];
+        for (const t of [null, ...types]) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip";
+          if (t === null) b.textContent = "All";
+          else {
+            b.innerHTML = icons[t] ?? "";
+            b.append(labels[t] ?? t);
+          }
+          b.dataset.value = t ?? "";
+          typeChips.append(b);
+        }
+        render();
+      } catch {
+        countEl.textContent = "Could not load resource index.";
+      }
+    }
+
+    init();
     addEventListener("dh-filter", () => {
       state.expanded = false;
       render();

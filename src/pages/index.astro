@@ -150,38 +150,40 @@ const crossSections = [
     <h2 class="kicker" id="trends">
       Topic movement · {prior[0]}–{yy(prior.at(-1)!)} vs {recent[0]}–{yy(recent.at(-1)!)}
     </h2>
-    <table class="ledger">
-      <caption class="visually-hidden">Sessions per topic, recent three years versus the prior three</caption>
-      <thead>
-        <tr>
-          <th scope="col">Topic</th>
-          <th scope="col" class="num">{prior[0]}–{yy(prior.at(-1)!)}</th>
-          <th scope="col" class="num">{recent[0]}–{yy(recent.at(-1)!)}</th>
-          <th scope="col" class="num">Δ</th>
-          <th scope="col"><span class="visually-hidden">Explore</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {trends.map(({ topic, now, before, delta }) => (
+    <div class="table-wrap" tabindex="0">
+      <table class="ledger">
+        <caption class="visually-hidden">Sessions per topic, recent three years versus the prior three</caption>
+        <thead>
           <tr>
-            <td>
-              {topic.glyph && (
-                <img class="topic-glyph" src={topic.glyph} alt="" width="14" height="14" loading="lazy" />
-              )}{" "}
-              <a href={`/topics/${topicSlug(topic.title)}/`}>{topic.title}</a>
-            </td>
-            <td class="num">{before}</td>
-            <td class="num">{now}</td>
-            <td class="num" style={delta > 0 ? "color:var(--oxblood);font-weight:600" : undefined}>
-              {delta > 0 ? `+${delta}` : delta}
-            </td>
-            <td>
-              <a class="timestamp-link" href={`/observatory/?topics=${topicSlug(topic.title)}`}>observe<span class="visually-hidden"> {topic.title} in the observatory</span></a>
-            </td>
+            <th scope="col">Topic</th>
+            <th scope="col" class="num">{prior[0]}–{yy(prior.at(-1)!)}</th>
+            <th scope="col" class="num">{recent[0]}–{yy(recent.at(-1)!)}</th>
+            <th scope="col" class="num">Δ</th>
+            <th scope="col"><span class="visually-hidden">Explore</span></th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {trends.map(({ topic, now, before, delta }) => (
+            <tr>
+              <td>
+                {topic.glyph && (
+                  <img class="topic-glyph" src={topic.glyph} alt="" width="14" height="14" loading="lazy" />
+                )}{" "}
+                <a href={`/topics/${topicSlug(topic.title)}/`}>{topic.title}</a>
+              </td>
+              <td class="num">{before}</td>
+              <td class="num">{now}</td>
+              <td class="num" style={delta > 0 ? "color:var(--oxblood);font-weight:600" : undefined}>
+                {delta > 0 ? `+${delta}` : delta}
+              </td>
+              <td>
+                <a class="timestamp-link" href={`/observatory/?topics=${topicSlug(topic.title)}`}>observe<span class="visually-hidden"> {topic.title} in the observatory</span></a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
     <p class="footnote">
       Three-year windows because topics skip years — single-year deltas are
       mostly noise. Any other range:

@@ -29,61 +29,50 @@ const total = sessions.filter((s) => s.hasTranscript).length;
   </div>
 
   <p class="meta" id="t-count" role="status"></p>
-  <table class="ledger" data-dh-reactive>
-    <caption class="visually-hidden">Sessions with transcripts</caption>
-    <thead>
-      <tr>
-        <th scope="col">№</th>
-        <th scope="col">Session</th>
-        <th scope="col">Topic</th>
-        <th scope="col">Edition</th>
-        <th scope="col" class="num">Min</th>
-        <th scope="colgroup" colspan="3">Transcript</th>
-      </tr>
-    </thead>
-    <tbody id="t-rows"></tbody>
-  </table>
+  <div class="table-wrap" tabindex="0">
+    <table class="ledger" data-dh-reactive>
+      <caption class="visually-hidden">Sessions with transcripts</caption>
+      <thead>
+        <tr>
+          <th scope="col">№</th>
+          <th scope="col">Session</th>
+          <th scope="col">Topic</th>
+          <th scope="col">Edition</th>
+          <th scope="col" class="num">Min</th>
+          <th scope="colgroup" colspan="3">Transcript</th>
+        </tr>
+      </thead>
+      <tbody id="t-rows"></tbody>
+    </table>
+  </div>
   <p><button type="button" class="watch secondary" id="t-more" hidden>Show everything</button></p>
 
   <script>
-    import indexJson from "../../data/normalized/observatory-index.json";
-    import explorerJson from "../../data/normalized/explorer.json";
     import { LANG_NAMES, downloadTranscript } from "../lib/transcript-client.js";
     import { sosumiSessionUrl } from "../lib/sosumi.js";
-    import type {
-      ObservatoryIndex,
-      ObservatorySession,
-      Explorer,
-      Topic,
-    } from "../lib/types";
+    import type { Topic } from "../lib/types";
 
-    const index = indexJson as unknown as ObservatoryIndex;
-    const explorer = explorerJson as unknown as Explorer;
+    type TranscriptRow = {
+      id: string;
+      t: string;
+      y: number;
+      k: number[];
+      p: number | null;
+      d: number;
+      trs: Record<string, string>;
+    };
+
     const langNames = LANG_NAMES as Record<string, string>;
     const dhFilter = (): { years: Set<number>; topics: Set<number>; q: string } | undefined =>
       (window as unknown as {
         dhFilter?: { years: Set<number>; topics: Set<number>; q: string };
       }).dhFilter;
 
-    const topicMeta = new Map<number, Topic>(
-      explorer.topics.map((t: Topic) => [t.id, t])
-    );
-    const all = index.sessions
-      .filter((s: ObservatorySession) => s.tr && Object.keys(s.trs ?? {}).length)
-      .sort((a: ObservatorySession, b: ObservatorySession) => b.y - a.y || a.t.localeCompare(b.t));
+    let topicMeta = new Map<number, Topic>();
+    let all: TranscriptRow[] = [];
 
-    const langs = [...new Set(all.flatMap((s: ObservatorySession) => Object.keys(s.trs)))];
-    langs.sort((a, b) => (a === "eng" ? -1 : b === "eng" ? 1 : a.localeCompare(b)));
     const langSel = document.getElementById("t-lang") as HTMLSelectElement | null;
     if (!langSel) throw new Error("missing #t-lang");
-    langSel.replaceChildren(
-      ...langs.map((l) => {
-        const o = document.createElement("option");
-        o.value = l;
-        o.textContent = langNames[l] ?? l;
-        return o;
-      })
-    );
     langSel.addEventListener("change", () => {
       state.lang = langSel.value;
       state.expanded = false;
@@ -108,10 +97,11 @@ const total = sessions.filter((s) => s.hasTranscript).length;
     });
 
     function render() {
+      if (!all.length) return;
       const f = F();
       const q = f.q.toLowerCase();
       const list = all.filter(
-        (s: ObservatorySession) =>
+        (s: TranscriptRow) =>
           s.trs[state.lang] &&
           (f.years.size === 0 || f.years.has(s.y)) &&
           (f.topics.size === 0 || s.k.some((id: number) => f.topics.has(id))) &&
@@ -121,7 +111,7 @@ const total = sessions.filter((s) => s.hasTranscript).length;
 
       const visible = state.expanded ? list : list.slice(0, PREVIEW);
       rowsEl.replaceChildren(
-        ...visible.map((s: ObservatorySession) => {
+        ...visible.map((s: TranscriptRow) => {
           const tr = document.createElement("tr");
           const topic = topicMeta.get(s.p ?? s.k[0]);
           tr.innerHTML = `
@@ -164,7 +154,36 @@ const total = sessions.filter((s) => s.hasTranscript).length;
       moreEl.textContent = `Show all ${list.length.toLocaleString("en")}`;
     }
 
-    render();
+    async function init() {
+      countEl.textContent = "Loading…";
+      try {
+        const [trResp, topicsResp] = await Promise.all([
+          fetch("/data/transcripts-index.json"),
+          fetch("/data/topics.json"),
+        ]);
+        if (!trResp.ok || !topicsResp.ok) throw new Error("fetch failed");
+        const trRows = (await trResp.json()) as TranscriptRow[];
+        const topicsPayload = (await topicsResp.json()) as { topics: Topic[] };
+        topicMeta = new Map(topicsPayload.topics.map((t) => [t.id, t]));
+        all = trRows.sort((a, b) => b.y - a.y || a.t.localeCompare(b.t));
+
+        const langs = [...new Set(all.flatMap((s) => Object.keys(s.trs)))];
+        langs.sort((a, b) => (a === "eng" ? -1 : b === "eng" ? 1 : a.localeCompare(b)));
+        langSel!.replaceChildren(
+          ...langs.map((l) => {
+            const o = document.createElement("option");
+            o.value = l;
+            o.textContent = langNames[l] ?? l;
+            return o;
+          })
+        );
+        render();
+      } catch {
+        countEl.textContent = "Could not load transcripts index.";
+      }
+    }
+
+    init();
     addEventListener("dh-filter", () => {
       state.expanded = false;
       render();

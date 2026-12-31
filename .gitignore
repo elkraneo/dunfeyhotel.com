@@ -9,6 +9,7 @@ dist/
 .DS_Store
 .impeccable/config.local.json
 .impeccable/hook.cache.json
+.impeccable/audit/
 .claude/
 .gemini/
 .codex/

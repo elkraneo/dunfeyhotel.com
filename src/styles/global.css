@@ -21,6 +21,7 @@
   --bar-muted: #988766;
   --thumb-filter: sepia(0.14) contrast(0.97);
   --media-shadow: 0.35rem 0.35rem 0 var(--paper-deep);
+  --media-shadow-hover: 0 6px 18px -10px rgba(34, 27, 19, 0.42);
   --grain-a: rgba(147, 112, 42, 0.05);
   --grain-b: rgba(110, 34, 40, 0.04);
 
@@ -71,6 +72,7 @@
   --bar-muted: #6f614e;
   --thumb-filter: sepia(0.1) contrast(0.95) brightness(0.95);
   --media-shadow: 0.35rem 0.35rem 0 var(--paper-deep);
+  --media-shadow-hover: 0 8px 22px -10px rgba(0, 0, 0, 0.65);
   --grain-a: rgba(201, 161, 78, 0.05);
   --grain-b: rgba(212, 115, 124, 0.05);
   color-scheme: dark;
@@ -108,6 +110,7 @@
   --bar-muted: #8e8e93;
   --thumb-filter: none;
   --media-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --media-shadow-hover: 0 10px 26px -12px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.08);
   --grain-a: transparent;
   --grain-b: transparent;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display",
@@ -150,6 +153,7 @@
   --bar-muted: #636366;
   --thumb-filter: none;
   --media-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --media-shadow-hover: 0 12px 30px -12px rgba(0, 0, 0, 0.68), 0 2px 6px rgba(0, 0, 0, 0.4);
   --grain-a: transparent;
   --grain-b: transparent;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display",
@@ -396,6 +400,12 @@ main {
   margin: 0 0 0.6rem;
 }
 
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
 .ledger {
   width: 100%;
   border-collapse: collapse;
@@ -604,7 +614,7 @@ main {
 
 :root[data-session-view="grid"] [data-session-grid] .session-row:hover .row-thumb {
   border-color: var(--ink);
-  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--media-shadow-hover);
 }
 
 :root[data-session-view="grid"] [data-session-grid] .row-leader {
@@ -952,6 +962,12 @@ h3.kicker {
   font-size: 0.7rem;
   padding: 0.24rem 0.6rem;
   min-block-size: 26px;
+}
+
+.chart-table {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 
 .chart-table table {
@@ -1528,7 +1544,7 @@ ul.plain li {
 .gcard:hover .gcard-thumb {
   transform: scale(1.03);
   border-color: var(--ink);
-  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--media-shadow-hover);
 }
 
 .gcard:hover h3 a {
@@ -1591,5 +1607,22 @@ td.res-type {
 
   .seg-opt[aria-pressed="true"] {
     outline: 1px solid Highlight;
+  }
+}
+
+@media (pointer: coarse) {
+  .chip,
+  .theme-select,
+  .seg-opt,
+  .transcript-actions .chip,
+  td.dl .chip,
+  .view-toggle .chip,
+  .masthead a.tagline.plaque {
+    min-block-size: 38px;
+  }
+
+  .linkish {
+    min-block-size: 36px;
+    padding-block: 0.35rem;
   }
 }
