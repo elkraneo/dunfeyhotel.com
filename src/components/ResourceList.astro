@@ -2,6 +2,7 @@
 // Live resource list for dispatches: resources referenced by sessions of a
 // given year and/or topic, with descriptions and back-links.
 import { sessions, resourceById, topicBySlug } from "../lib/data.js";
+import { sosumiUrl } from "../lib/sosumi.js";
 import type { Resource, Session } from "../lib/types";
 import ResourceIcon from "./ResourceIcon.astro";
 
@@ -33,20 +34,36 @@ const list = [...seen.values()].sort((a, b) =>
 ---
 
 <ul class="plain">
-  {list.map(({ resource: r, referencedBy }) => (
-    <li>
-      <ResourceIcon type={r.type} />{" "}
-      <a href={r.url} rel="external"><strong>{r.title}</strong></a>
-      {r.description && <> — {r.description}</>}
-      <span class="meta">
-        {" · in "}
-        {referencedBy.map((s, i) => (
+  {list.map(({ resource: r, referencedBy }) => {
+    const sm = sosumiUrl(r.url);
+    return (
+      <li>
+        <ResourceIcon type={r.type} />{" "}
+        <a href={r.url} rel="external"><strong>{r.title}</strong></a>
+        {sm && (
           <>
-            {i > 0 && ", "}
-            <a href={`/sessions/${s.id}/`}>{s.id.replace("wwdc", "'").replace("-", " §")}</a>
+            {" · "}
+            <a
+              class="timestamp-link"
+              href={sm}
+              rel="external"
+              title="Read as Markdown on sosumi.ai"
+            >
+              .md ↗
+            </a>
           </>
-        ))}
-      </span>
-    </li>
-  ))}
+        )}
+        {r.description && <> — {r.description}</>}
+        <span class="meta">
+          {" · in "}
+          {referencedBy.map((s, i) => (
+            <>
+              {i > 0 && ", "}
+              <a href={`/sessions/${s.id}/`}>{s.id.replace("wwdc", "'").replace("-", " §")}</a>
+            </>
+          ))}
+        </span>
+      </li>
+    );
+  })}
 </ul>

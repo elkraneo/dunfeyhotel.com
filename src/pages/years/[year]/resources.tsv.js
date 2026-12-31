@@ -1,5 +1,6 @@
 // Raw TSV of a year's referenced documents — a stable, agent-friendly export.
 import { events, sessions, resourceById } from "../../../lib/data.js";
+import { sosumiUrl } from "../../../lib/sosumi.js";
 
 export function getStaticPaths() {
   return events.map((e) => ({ params: { year: String(e.year) }, props: { event: e } }));
@@ -19,11 +20,18 @@ export function GET({ props }) {
   }
   const clean = (v) => String(v ?? "").replaceAll("\t", " ").replaceAll("\n", " ");
   const rows = [
-    ["type", "title", "url", "description", "referenced_by"].join("\t"),
+    ["type", "title", "url", "sosumi_url", "description", "referenced_by"].join("\t"),
     ...[...seen.values()]
       .sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""))
       .map((r) =>
-        [clean(r.type), clean(r.title), clean(r.url), clean(r.description), r.referencedBy.join(",")].join("\t")
+        [
+          clean(r.type),
+          clean(r.title),
+          clean(r.url),
+          clean(sosumiUrl(r.url)),
+          clean(r.description),
+          r.referencedBy.join(","),
+        ].join("\t")
       ),
   ];
   return new Response(rows.join("\n"), {

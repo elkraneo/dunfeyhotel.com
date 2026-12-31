@@ -21,6 +21,7 @@ import Base from "../layouts/Base.astro";
   <div class="s-controls">
     <p class="meta" id="s-count" role="status"></p>
     <span class="s-actions">
+      <button type="button" class="linkish s-copy-md" id="s-copy-md" hidden>Copy .md</button>
       <button type="button" class="linkish s-top-filters" id="s-top-filters">↑ Filters</button>
       <label class="s-lost-toggle">
         <input type="checkbox" id="s-lost-check" checked />
@@ -35,9 +36,45 @@ import Base from "../layouts/Base.astro";
     const countEl = document.getElementById("s-count");
     const resultsEl = document.getElementById("s-results");
     const moreEl = document.getElementById("s-more");
+    const copyMdEl = document.getElementById("s-copy-md");
     const lostCheck = document.getElementById("s-lost-check");
     const F = () => window.dhFilter ?? { years: new Set(), topics: new Set(), q: "" };
     const isLost = (url) => url.startsWith("/lost-and-found/#");
+    const sessionIdFromUrl = (url) => {
+      const m = /^\/sessions\/([a-z0-9]+-[a-z0-9]+)\//i.exec(url);
+      return m ? m[1] : null;
+    };
+    const sosumiForSession = (url) => {
+      const id = sessionIdFromUrl(url);
+      if (!id) return null;
+      const [col, num] = id.toLowerCase().split("-");
+      return `https://sosumi.ai/videos/play/${col}/${num}`;
+    };
+    const mdForSession = (url) => {
+      const id = sessionIdFromUrl(url);
+      return id ? `/sessions/${id}.md` : null;
+    };
+    const copyBrief = async (text, btn) => {
+      let ok = false;
+      try {
+        if (navigator?.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch {}
+      if (ok && btn) {
+        if (!btn.dataset.copyLabel) btn.dataset.copyLabel = btn.textContent ?? "";
+        const prev = Number(btn.dataset.copyTimer || 0);
+        if (prev) clearTimeout(prev);
+        btn.textContent = "Copied";
+        btn.dataset.copyTimer = String(
+          setTimeout(() => {
+            btn.textContent = btn.dataset.copyLabel ?? "";
+            delete btn.dataset.copyTimer;
+          }, 1400)
+        );
+      }
+    };
     let includeLost = true;
 
     const esc = (s) =>
@@ -126,6 +163,26 @@ import Base from "../layouts/Base.astro";
           ex.className = "excerpt";
           ex.innerHTML = d.excerpt ?? "";
           li.append(h, ex);
+          if (!lost) {
+            const md = mdForSession(d.url);
+            const sosumi = sosumiForSession(d.url);
+            if (md && sosumi) {
+              const links = document.createElement("p");
+              links.className = "meta s-links";
+              const mdA = document.createElement("a");
+              mdA.className = "timestamp-link";
+              mdA.href = md;
+              mdA.textContent = ".md";
+              const smA = document.createElement("a");
+              smA.className = "timestamp-link";
+              smA.href = sosumi;
+              smA.rel = "external";
+              smA.title = "Read transcript as Markdown on sosumi.ai";
+              smA.textContent = "sosumi.ai ↗";
+              links.append(mdA, " · ", smA);
+              li.append(links);
+            }
+          }
           for (const sub of (d.sub_results ?? []).slice(0, 2)) {
             if (sub.url === d.url) continue;
             const sp = document.createElement("p");
@@ -159,6 +216,7 @@ import Base from "../layouts/Base.astro";
         countEl.textContent = "Type to search, or filter by year and topic.";
         resultsEl.replaceChildren();
         moreEl.hidden = true;
+        if (copyMdEl) copyMdEl.hidden = true;
         return;
       }
       const filters = {};
@@ -176,6 +234,7 @@ import Base from "../layouts/Base.astro";
       const res = await pagefind.search(q, Object.keys(filters).length ? { filters } : {});
       if (gen !== searchGen) return;
       lastResults = res.results;
+      if (copyMdEl) copyMdEl.hidden = !lastResults.length;
       shown = PAGE;
       const bits = filterBits(f);
       const n = res.results.length;
@@ -196,6 +255,35 @@ import Base from "../layouts/Base.astro";
     lostCheck.addEventListener("change", () => {
       includeLost = lostCheck.checked;
       run();
+    });
+
+    copyMdEl?.addEventListener("click", async () => {
+      if (!lastResults.length) return;
+      const limit = Math.min(30, lastResults.length);
+      const data = await Promise.all(lastResults.slice(0, limit).map((r) => r.data()));
+      const f = F();
+      const lines = [
+        "# Dunfey Hotel — search results",
+        "",
+        `- View: ${location.href}`,
+        ...(f.q ? [`- Query: “${f.q}”`] : []),
+        `- Results: ${lastResults.length} (showing first ${data.length})`,
+        "",
+      ];
+      for (const d of data) {
+        const lost = isLost(d.url);
+        const title = (d.meta?.title ?? d.url).replace(/\s*—\s*lost & found$/i, "");
+        const abs = new URL(d.url, location.origin).href;
+        const md = !lost ? mdForSession(d.url) : null;
+        const sosumi = !lost ? sosumiForSession(d.url) : null;
+        const extras = [
+          ...(md ? [`[.md](${new URL(md, location.origin).href})`] : []),
+          ...(sosumi ? [`[sosumi.ai](${sosumi})`] : []),
+        ];
+        lines.push(`- [${title}](${abs})${lost ? " (lost & found)" : ""}${extras.length ? ` — ${extras.join(" · ")}` : ""}`);
+      }
+      if (lastResults.length > limit) lines.push("", `…and ${lastResults.length - limit} more.`);
+      copyBrief(lines.join("\n"), copyMdEl);
     });
 
     addEventListener("dh-filter", () => {
@@ -293,9 +381,14 @@ import Base from "../layouts/Base.astro";
     gap: 0.6rem 1.1rem;
   }
 
+  .s-copy-md,
   .s-top-filters {
     font-family: var(--font-mono);
     font-size: 0.74rem;
+  }
+
+  .search-results .s-links {
+    margin: 0.25rem 0 0;
   }
 
   .s-lost-toggle {

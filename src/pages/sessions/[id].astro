@@ -11,6 +11,7 @@ import {
   timeLink,
   topicSlug,
 } from "../../lib/data.js";
+import { sosumiSessionUrl, sosumiUrl } from "../../lib/sosumi.js";
 import type { Session, Resource } from "../../lib/types";
 
 export function getStaticPaths() {
@@ -24,9 +25,37 @@ const related = s.related
 const res = s.resourceIds
   .map((id) => resourceById.get(id))
   .filter((x): x is Resource => Boolean(x));
+
+const site = "https://dunfeyhotel.com";
+const sosumiSession = sosumiUrl(s.webPermalink) ?? sosumiSessionUrl(s.id);
+const briefLines = [
+  `# ${s.title}`,
+  "",
+  `- Dossier: ${site}/sessions/${s.id}.md`,
+  `- Page: ${site}/sessions/${s.id}/`,
+  ...(s.webPermalink ? [`- Apple: ${s.webPermalink}`] : []),
+  ...(sosumiSession ? [`- Sosumi transcript: ${sosumiSession}`] : []),
+];
+if (res.length > 0) {
+  briefLines.push("", "## Resources");
+  for (const r of res) {
+    const sm = sosumiUrl(r.url);
+    const links = [
+      ...(r.url ? [`[Apple](${r.url})`] : []),
+      ...(sm ? [`[sosumi.ai](${sm})`] : []),
+    ];
+    briefLines.push(`- ${r.title ?? r.url ?? "Untitled"}${links.length ? ` — ${links.join(" · ")}` : ""}`);
+  }
+}
+const mdBriefJson = JSON.stringify(briefLines.join("\n")).replace(/</g, "\\u003c");
 ---
 
-<Base title={s.title} description={s.description ?? undefined} ogImage={s.ogImage}>
+<Base
+  title={s.title}
+  description={s.description ?? undefined}
+  ogImage={s.ogImage}
+  markdownHref={`/sessions/${s.id}.md`}
+>
   <article>
     <p class="visually-hidden">
       <span data-pagefind-filter="year">{String(s.year)}</span>
@@ -73,6 +102,22 @@ const res = s.resourceIds
       <a class="watch" href={s.webPermalink} rel="external">
         Watch at developer.apple.com ↗
       </a>
+      <p class="transcript-actions meta" id="agent-actions">
+        Markdown
+        <a class="chip linkchip" href={`/sessions/${s.id}.md`}>.md</a>
+        {sosumiSession && (
+          <a
+            class="chip linkchip"
+            href={sosumiSession}
+            rel="external"
+            title="Read transcript as Markdown on sosumi.ai"
+          >
+            sosumi.ai ↗
+          </a>
+        )}
+        <button type="button" class="chip" id="copy-md-brief">Copy .md</button>
+      </p>
+      <script is:inline type="application/json" id="session-md-brief" set:html={mdBriefJson} />
       {Object.keys(s.transcripts).length > 0 && (
         <p
           class="transcript-actions meta"
@@ -136,12 +181,28 @@ const res = s.resourceIds
       <section class="block" aria-labelledby={`resources-${s.id}`}>
         <h2 class="kicker" id={`resources-${s.id}`}>Resources</h2>
         <ul class="plain">
-          {res.map((r) => (
-            <li>
-              <ResourceIcon type={r.type} />{" "}
-              <a href={r.url} rel="external">{r.title}</a>
-            </li>
-          ))}
+          {res.map((r) => {
+            const sm = sosumiUrl(r.url);
+            return (
+              <li>
+                <ResourceIcon type={r.type} />{" "}
+                <a href={r.url} rel="external">{r.title}</a>
+                {sm && (
+                  <>
+                    {" · "}
+                    <a
+                      class="timestamp-link"
+                      href={sm}
+                      rel="external"
+                      title="Read as Markdown on sosumi.ai"
+                    >
+                      .md ↗
+                    </a>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
     )}
@@ -161,6 +222,18 @@ const res = s.resourceIds
 
 <script>
   import { LANG_NAMES, downloadTranscript } from "../../lib/transcript-client.js";
+  import { copyText } from "../../lib/sosumi.js";
+
+  const copyBtn = document.getElementById("copy-md-brief");
+  const briefEl = document.getElementById("session-md-brief");
+  if (copyBtn && briefEl) {
+    copyBtn.addEventListener("click", () => {
+      try {
+        const text = JSON.parse(briefEl.textContent ?? '""');
+        copyText(text, copyBtn);
+      } catch {}
+    });
+  }
 
   const el = document.getElementById("transcript-actions");
   if (el) {

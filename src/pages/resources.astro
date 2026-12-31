@@ -47,6 +47,7 @@ const total = resources.length;
     import allResourcesJson from "../../data/normalized/resources.json";
     import indexJson from "../../data/normalized/observatory-index.json";
     import { RESOURCE_ICONS, TYPE_LABELS } from "../lib/resource-icons.js";
+    import { sosumiUrl } from "../lib/sosumi.js";
     import type {
       Resource,
       ObservatoryIndex,
@@ -155,6 +156,16 @@ const total = resources.length;
           link.rel = "external";
           link.textContent = r.title;
           resCell.append(link);
+          const sm = sosumiUrl(r.url);
+          if (sm) {
+            const md = document.createElement("a");
+            md.className = "timestamp-link";
+            md.href = sm;
+            md.rel = "external";
+            md.title = "Read as Markdown on sosumi.ai";
+            md.textContent = ".md ↗";
+            resCell.append(" · ", md);
+          }
           if (r.delisted) {
             const d = document.createElement("span");
             d.className = "delisted";
@@ -199,5 +210,16 @@ const total = resources.length;
   .res-desc {
     margin: 0.15rem 0 0;
     max-width: 52ch;
+  }
+
+  table[data-dh-reactive] td a.timestamp-link {
+    font-weight: 400;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  table[data-dh-reactive] td a.timestamp-link:hover {
+    color: var(--oxblood);
   }
 </style>

@@ -11,6 +11,7 @@ import {
   topics,
   topicSlug,
 } from "../../../lib/data.js";
+import { sosumiUrl } from "../../../lib/sosumi.js";
 import type { Session } from "../../../lib/types.ts";
 
 export function getStaticPaths() {
@@ -78,22 +79,38 @@ const total = new Set(
     <section class="block" id={topicSlug(g.topic.title)}>
       <h2 class="kicker">{g.topic.title} · {g.items.length}</h2>
       <ul class="plain">
-        {g.items.map(({ resource: r, referencedBy }) => (
-          <li>
-            <ResourceIcon type={r.type} />{" "}
-            <a href={r.url} rel="external"><strong>{r.title}</strong></a>
-            {r.description && <> — {r.description}</>}
-            <span class="meta">
-              {" · in "}
-              {referencedBy.map((s: Session, i: number) => (
+        {g.items.map(({ resource: r, referencedBy }) => {
+          const sm = sosumiUrl(r.url);
+          return (
+            <li>
+              <ResourceIcon type={r.type} />{" "}
+              <a href={r.url} rel="external"><strong>{r.title}</strong></a>
+              {sm && (
                 <>
-                  {i > 0 && ", "}
-                  <a href={`/sessions/${s.id}/`} title={s.title}>§{s.id.split("-")[1]}</a>
+                  {" · "}
+                  <a
+                    class="timestamp-link"
+                    href={sm}
+                    rel="external"
+                    title="Read as Markdown on sosumi.ai"
+                  >
+                    .md ↗
+                  </a>
                 </>
-              ))}
-            </span>
-          </li>
-        ))}
+              )}
+              {r.description && <> — {r.description}</>}
+              <span class="meta">
+                {" · in "}
+                {referencedBy.map((s: Session, i: number) => (
+                  <>
+                    {i > 0 && ", "}
+                    <a href={`/sessions/${s.id}/`} title={s.title}>§{s.id.split("-")[1]}</a>
+                  </>
+                ))}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   ))}

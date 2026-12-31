@@ -3,7 +3,7 @@ import "../styles/global.css";
 import RegistryBar from "../components/RegistryBar.astro";
 import { aggregates, sessions, years } from "../lib/data.js";
 
-const { title, description, ogImage, wide = false, barOpen = wide, searchable = true } = Astro.props;
+const { title, description, ogImage, wide = false, barOpen = wide, searchable = true, markdownHref } = Astro.props;
 
 const path = Astro.url.pathname;
 // Years and topics are indexed on the homepage registry; text search lives in
@@ -72,6 +72,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta property="og:type" content="website" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/rss+xml" title="Dunfey Hotel dispatches" href="/rss.xml" />
+    {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} />}
     <meta property="og:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
     <script

@@ -64,6 +64,7 @@ const { counts } = lostAndFound;
     import dataJson from "../../data/normalized/lost-and-found.json";
     import topicsJson from "../../data/normalized/topics.json";
     import { RESOURCE_ICONS, TYPE_LABELS } from "../lib/resource-icons.js";
+    import { sosumiUrl } from "../lib/sosumi.js";
     import type { LostAndFound, LostItem, Topic } from "../lib/types";
 
     type DhFilter = { years: Set<number>; topics: Set<number>; q: string };
@@ -192,6 +193,16 @@ const { counts } = lostAndFound;
             a.className = "lf-recover";
             a.textContent = x.kind === "session" ? "Watch at Apple ↗" : "Open at Apple ↗";
             fateCell.append(a);
+            const sm = sosumiUrl(x.url);
+            if (sm) {
+              const md = document.createElement("a");
+              md.className = "timestamp-link";
+              md.href = sm;
+              md.rel = "external";
+              md.title = "Read as Markdown on sosumi.ai";
+              md.textContent = ".md ↗";
+              fateCell.append(" · ", md);
+            }
           } else {
             const span = document.createElement("span");
             span.className = "delisted";
@@ -249,5 +260,16 @@ const { counts } = lostAndFound;
   #lf-rows tr:target {
     background: var(--paper-deep);
     outline: 1px solid var(--brass);
+  }
+
+  table[data-dh-reactive] td a.timestamp-link {
+    font-weight: 400;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  table[data-dh-reactive] td a.timestamp-link:hover {
+    color: var(--oxblood);
   }
 </style>

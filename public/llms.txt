@@ -9,14 +9,31 @@ nothing is rehosted.
 ## Machine-readable data
 
 - /data/sessions.json   — all sessions: id, title, year, topics, duration,
-                          snippet count, resource ids, transcript languages
+                          snippet count, resource ids, transcript languages,
+                          apple URL, sosumi transcript URL, markdown dossier URL
+- /data/resources.json  — all referenced resources: id, type, title,
+                          description, apple URL, sosumi URL, session ids
 - /data/topics.json     — topic taxonomy with glyph URLs
 - /data/events.json     — WWDC editions with dates
-- /years/{year}/resources.tsv — per-edition resource catalog (TSV)
+- /years/{year}/resources.tsv — per-edition resource catalog (TSV, includes sosumi_url)
+- /sessions/{id}.md     — Markdown dossier per session (frontmatter, links,
+                          chapters, referenced resources, on-screen code, related;
+                          links to Apple & sosumi.ai, never embeds transcript text)
+
+## Sosumi.ai follow-up
+
+Session transcripts, Apple documentation, Human Interface Guidelines, and
+supported external Swift-DocC pages resolve as Markdown at https://sosumi.ai.
+Agents with MCP access can connect to https://sosumi.ai/mcp using:
+
+- fetchAppleVideoTranscript(path)
+- fetchAppleDocumentation(path)
+- fetchExternalDocumentation(url)
 
 ## URL grammar
 
 - /sessions/{id}/                       e.g. /sessions/wwdc2026-303/
+- /sessions/{id}.md                     e.g. /sessions/wwdc2026-303.md
 - /years/{year}/  /topics/{slug}/
 - /observatory/?years=2020,2026&topics=spatial-computing&measure=hours
   — every view is URL-addressable; selections are shareable and citable.

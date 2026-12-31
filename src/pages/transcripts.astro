@@ -38,7 +38,7 @@ const total = sessions.filter((s) => s.hasTranscript).length;
         <th scope="col">Topic</th>
         <th scope="col">Edition</th>
         <th scope="col" class="num">Min</th>
-        <th scope="col" colspan="2">Download</th>
+        <th scope="col" colspan="3">Transcript</th>
       </tr>
     </thead>
     <tbody id="t-rows"></tbody>
@@ -49,6 +49,7 @@ const total = sessions.filter((s) => s.hasTranscript).length;
     import indexJson from "../../data/normalized/observatory-index.json";
     import explorerJson from "../../data/normalized/explorer.json";
     import { LANG_NAMES, downloadTranscript } from "../lib/transcript-client.js";
+    import { sosumiSessionUrl } from "../lib/sosumi.js";
     import type {
       ObservatoryIndex,
       ObservatorySession,
@@ -130,6 +131,7 @@ const total = sessions.filter((s) => s.hasTranscript).length;
             <td class="mono-id">’${String(s.y).slice(2)}</td>
             <td class="num">${s.d ? Math.round(s.d / 60) : "—"}</td>
             <td class="dl"></td>
+            <td class="dl"></td>
             <td class="dl"></td>`;
           const link = tr.querySelector("a");
           if (link) link.textContent = s.t;
@@ -145,6 +147,16 @@ const total = sessions.filter((s) => s.hasTranscript).length;
             );
             cells[i].append(b);
           });
+          const sm = sosumiSessionUrl(s.id);
+          if (sm) {
+            const a = document.createElement("a");
+            a.className = "chip linkchip";
+            a.href = sm;
+            a.rel = "external";
+            a.title = "Read transcript as Markdown on sosumi.ai";
+            a.textContent = ".md ↗";
+            cells[2].append(a);
+          }
           return tr;
         })
       );
@@ -159,4 +171,14 @@ const total = sessions.filter((s) => s.hasTranscript).length;
     });
   </script>
 </Base>
+
+<style is:global>
+  table[data-dh-reactive] td.dl a.linkchip {
+    font-weight: var(--chip-weight);
+  }
+
+  table[data-dh-reactive] td.dl a.linkchip:hover {
+    color: var(--paper);
+  }
+</style>
 

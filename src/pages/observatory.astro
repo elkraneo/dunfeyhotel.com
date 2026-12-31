@@ -93,6 +93,7 @@ const spanYears = years.length;
         Sort
         <select id="cross-sort" class="theme-select"></select>
       </label>
+      <button type="button" class="chip" id="cross-copy-md">Copy .md</button>
     </div>
     <p class="meta" id="cross-summary" role="status"></p>
     <div id="cross-results"></div>
@@ -110,6 +111,7 @@ const spanYears = years.length;
     import explorerData from "../../data/normalized/explorer.json";
     import indexData from "../../data/normalized/observatory-index.json";
     import { PALETTES } from "../lib/palettes.js";
+    import { copyText, sosumiSessionUrl, sosumiUrl } from "../lib/sosumi.js";
     import type {
       Explorer,
       ObservatoryIndex,
@@ -319,6 +321,64 @@ const spanYears = years.length;
     moreButton.addEventListener("click", () => {
       state.expanded = true;
       render();
+    });
+
+    const crossCopyButton = byId<HTMLButtonElement>("cross-copy-md");
+    crossCopyButton?.addEventListener("click", () => {
+      const matched = matchingSessions();
+      const sortFn = syncSortOptions();
+      const scope = [
+        yearScope(),
+        F().topics.size
+          ? [...F().topics].map((id) => topicTitle.get(id)).filter(Boolean).join(", ")
+          : null,
+        F().q ? `query: “${F().q}”` : null,
+      ].filter(Boolean);
+      const lines = [
+        "# Dunfey Hotel — Observatory cross-section",
+        "",
+        `- View: ${location.href}`,
+        ...(scope.length ? [`- Scope: ${scope.join(" · ")}`] : []),
+      ];
+      const MAX = 100;
+      if (state.kind === "sessions") {
+        const list = [...matched].sort(sortFn as SessionSort["fn"]);
+        lines.push(`- Items: ${list.length} sessions`, "");
+        for (const s of list.slice(0, MAX)) {
+          const sm = sosumiUrl(s.u) ?? sosumiSessionUrl(s.id);
+          const links = [
+            `[.md](https://dunfeyhotel.com/sessions/${s.id}.md)`,
+            ...(sm ? [`[sosumi.ai](${sm})`] : []),
+          ];
+          lines.push(
+            `- [${s.t}](https://dunfeyhotel.com/sessions/${s.id}/) (${yearLabel(s.y)}) — ${links.join(" · ")}`
+          );
+        }
+        if (list.length > MAX) lines.push("", `…and ${list.length - MAX} more.`);
+      } else {
+        const seen = new Map<number, ResourceEntry>();
+        for (const s of matched) {
+          for (const rid of s.r) {
+            const r = resourceById.get(rid);
+            if (!r || r.type !== state.kind) continue;
+            const entry: ResourceEntry = seen.get(rid) ?? { r, by: [] };
+            entry.by.push(s);
+            seen.set(rid, entry);
+          }
+        }
+        const list = [...seen.values()].sort(sortFn as ResourceSort["fn"]);
+        const kindLabel = KINDS.find((k) => k.key === state.kind)?.label ?? state.kind;
+        lines.push(`- Items: ${list.length} ${kindLabel.toLowerCase()}`, "");
+        for (const { r, by } of list.slice(0, MAX)) {
+          const sm = sosumiUrl(r.u);
+          const cited = by.slice(0, 4).map((s) => s.id).join(", ");
+          lines.push(
+            `- ${r.u ? `[${r.t}](${r.u})` : r.t}${sm ? ` · [sosumi.ai](${sm})` : ""} — in ${cited}${by.length > 4 ? ` +${by.length - 4}` : ""}`
+          );
+        }
+        if (list.length > MAX) lines.push("", `…and ${list.length - MAX} more.`);
+      }
+      copyText(lines.join("\n"), crossCopyButton);
     });
 
     // Chart ⇄ table per panel — both views are first-class.
@@ -562,6 +622,16 @@ const spanYears = years.length;
           const strong = link.querySelector("strong");
           if (strong) strong.textContent = r.t;
           li.append(link);
+          const sm = sosumiUrl(r.u);
+          if (sm) {
+            const md = document.createElement("a");
+            md.className = "timestamp-link";
+            md.href = sm;
+            md.rel = "external";
+            md.title = "Read as Markdown on sosumi.ai";
+            md.textContent = ".md ↗";
+            li.append(" · ", md);
+          }
           const meta = document.createElement("span");
           meta.className = "meta";
           meta.append(" · in ");
