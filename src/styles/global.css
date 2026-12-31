@@ -15,9 +15,10 @@
   --brass: #7d5e20; /* ≥4.5:1 on paper */
   --rule: #d4c7ad;
   --rule-strong: #a08f6c;
+  --control-border: #8c7c5b;
   --figure-ink: #5f1d22;
   --lede-ink: #453c2f;
-  --bar-muted: #c9bb9e;
+  --bar-muted: #988766;
   --thumb-filter: sepia(0.14) contrast(0.97);
   --media-shadow: 0.35rem 0.35rem 0 var(--paper-deep);
   --grain-a: rgba(147, 112, 42, 0.05);
@@ -44,6 +45,7 @@
   --chip-border-hover: 54%;
   --glyph-filter: none;
   --glyph-filter-pressed: invert(1);
+  color-scheme: light;
 }
 
 /* Theme: Night Audit — the hotel after midnight */
@@ -63,9 +65,10 @@
   --brass: #c9a14e;
   --rule: #3a3128;
   --rule-strong: #5e5140;
+  --control-border: #786955;
   --figure-ink: #e2858d;
   --lede-ink: #d8ccb2;
-  --bar-muted: #4a4034;
+  --bar-muted: #6f614e;
   --thumb-filter: sepia(0.1) contrast(0.95) brightness(0.95);
   --media-shadow: 0.35rem 0.35rem 0 var(--paper-deep);
   --grain-a: rgba(201, 161, 78, 0.05);
@@ -99,9 +102,10 @@
   --brass: #58585d;
   --rule: #e8e8ed;
   --rule-strong: #c7c7cc;
+  --control-border: #86868b;
   --figure-ink: #1d1d1f;
   --lede-ink: #424245;
-  --bar-muted: #d2d2d7;
+  --bar-muted: #8e8e93;
   --thumb-filter: none;
   --media-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.06);
   --grain-a: transparent;
@@ -140,9 +144,10 @@
   --brass: #98989d;
   --rule: #3a3a3c;
   --rule-strong: #545456;
+  --control-border: #6e6e73;
   --figure-ink: #f5f5f7;
   --lede-ink: #d1d1d6;
-  --bar-muted: #48484a;
+  --bar-muted: #636366;
   --thumb-filter: none;
   --media-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.35);
   --grain-a: transparent;
@@ -280,11 +285,14 @@ h3 {
   /* Center the pill against the wordmark instead of sharing its text baseline,
      which would float the small badge up toward the cap height. */
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 26px;
   line-height: 1;
   text-decoration: none;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
-  padding: 0.22rem 0.55rem;
+  padding: 0.28rem 0.6rem;
   transition: color 150ms ease, border-color 150ms ease;
 }
 
@@ -523,8 +531,11 @@ main {
   color: var(--ink);
 }
 
-.row-body a:hover {
+.row-body a:hover,
+.row-body a:focus-visible {
   color: var(--oxblood);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 .row-body .meta {
@@ -641,6 +652,11 @@ main {
   display: block;
 }
 
+.yt-embed:focus-within {
+  outline: 2px solid var(--oxblood);
+  outline-offset: 3px;
+}
+
 h2.kicker,
 h3.kicker {
   font-weight: 500;
@@ -665,7 +681,7 @@ h3.kicker {
   text-transform: uppercase;
   background: var(--paper);
   color: var(--ink);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   padding: 0.28rem 0.55rem;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -709,13 +725,18 @@ h3.kicker {
 .linkish {
   background: none;
   border: none;
-  padding: 0;
+  padding: 0.15rem 0;
+  min-block-size: 24px;
   font: inherit;
   font-size: 0.95em;
   color: var(--oxblood);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 0.18em;
+}
+
+.linkish:hover {
+  color: var(--oxblood-bright);
 }
 
 .chip-row {
@@ -732,7 +753,7 @@ h3.kicker {
   letter-spacing: var(--chip-tracking);
   line-height: 1.2;
   background: var(--paper);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   color: var(--ink);
   padding: 0.32rem 0.7rem;
   cursor: pointer;
@@ -750,13 +771,24 @@ h3.kicker {
     transform 100ms ease;
 }
 
-.chip[aria-pressed="false"]:hover,
-.chip:not([aria-pressed]):hover {
+.chip[aria-pressed="false"]:not(:disabled):hover,
+.chip:not([aria-pressed]):not(.linkchip):not(:disabled):hover {
   background: var(--paper-deep);
   border-color: var(--ink-soft);
+  color: var(--ink);
 }
 
-.chip:active {
+.ledger tbody tr:hover td .chip:not(.linkchip):not(:disabled):hover {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+
+.chip:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.chip:not(:disabled):active {
   transform: scale(0.98);
 }
 
@@ -800,17 +832,17 @@ h3.kicker {
 /* Once a selection exists, the unselected recede — topic washes drop back to
    neutral paper so the active choice reads clearly without rainbow clutter. */
 .chip-row[data-filtered] .chip[aria-pressed="false"] {
-  opacity: 0.72;
+  color: var(--ink-soft);
 }
 
 .chip-row[data-filtered] .chip.topic[aria-pressed="false"] {
   background: var(--paper);
-  border-color: var(--rule);
+  border-color: var(--control-border);
 }
 
 .chip-row[data-filtered] .chip[aria-pressed="false"]:hover,
 .chip-row[data-filtered] .chip[aria-pressed="false"]:focus-visible {
-  opacity: 1;
+  color: var(--ink);
 }
 
 .chip.fob {
@@ -844,7 +876,7 @@ h3.kicker {
   position: relative;
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   background: var(--paper);
   isolation: isolate;
@@ -877,9 +909,10 @@ h3.kicker {
   justify-content: center;
   gap: 0.35rem;
   font-family: var(--font-chip);
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   letter-spacing: 0.04em;
-  padding: 0.24rem 0.7rem;
+  padding: 0.3rem 0.72rem;
+  min-block-size: 28px;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -916,8 +949,9 @@ h3.kicker {
 }
 
 .view-toggle .chip {
-  font-size: 0.66rem;
-  padding: 0.18rem 0.55rem;
+  font-size: 0.7rem;
+  padding: 0.24rem 0.6rem;
+  min-block-size: 26px;
 }
 
 .chart-table table {
@@ -941,7 +975,7 @@ h3.kicker {
   font-size: 0.95rem;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--control-border);
   padding: 0.4rem 0.7rem;
   min-inline-size: min(16rem, 100%);
   flex: 1 1 16rem;
@@ -970,17 +1004,33 @@ h3.kicker {
 }
 
 td.dl .chip {
-  font-size: 0.66rem;
-  padding: 0.18rem 0.5rem;
+  font-size: 0.7rem;
+  padding: 0.24rem 0.56rem;
+  min-block-size: 26px;
 }
 
-table[data-dh-reactive] td a {
+table[data-dh-reactive] td a:not(.chip):not(.timestamp-link) {
   text-decoration: none;
   color: var(--ink);
   font-weight: 560;
 }
 
-table[data-dh-reactive] td a:hover {
+table[data-dh-reactive] td a:not(.chip):not(.timestamp-link):hover,
+table[data-dh-reactive] td a:not(.chip):not(.timestamp-link):focus-visible {
+  color: var(--oxblood);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+table[data-dh-reactive] td a.timestamp-link {
+  font-weight: 400;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+table[data-dh-reactive] td a.timestamp-link:hover,
+table[data-dh-reactive] td a.timestamp-link:focus-visible {
   color: var(--oxblood);
 }
 
@@ -1106,6 +1156,11 @@ table[data-dh-reactive] td a:hover {
   .appear {
     animation: none;
   }
+  a,
+  .masthead a.tagline.plaque,
+  .registry-bar summary,
+  .registry-bar summary::before,
+  :root[data-session-view="grid"] [data-session-grid] .row-thumb,
   .chip,
   .chip img,
   .theme-select,
@@ -1114,7 +1169,8 @@ table[data-dh-reactive] td a:hover {
     transition: none;
   }
   .chip:active,
-  .watch:active {
+  .watch:active,
+  .registry-bar summary:hover::before {
     transform: none;
   }
 }
@@ -1129,8 +1185,11 @@ table[data-dh-reactive] td a:hover {
   color: var(--ink);
 }
 
-.card a:hover {
+.card a:hover,
+.card a:focus-visible {
   color: var(--oxblood);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 /* ————— session page ————— */
@@ -1196,11 +1255,13 @@ table[data-dh-reactive] td a:hover {
   filter: var(--glyph-filter);
 }
 
-.linkchip {
+.chip.linkchip {
   text-decoration: none;
+  color: var(--ink);
 }
 
-.linkchip:hover {
+.chip.linkchip:hover,
+.chip.linkchip:focus-visible {
   background: var(--ink);
   color: var(--paper);
   border-color: var(--ink);
@@ -1224,6 +1285,16 @@ section.block {
   font-size: 0.95rem;
   font-weight: 560;
   list-style-position: outside;
+}
+
+.snippet summary:hover {
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper-deep));
+}
+
+.snippet summary:focus-visible {
+  outline: 2px solid var(--oxblood);
+  outline-offset: -2px;
+  border-radius: inherit;
 }
 
 .snippet .snippet-meta {
@@ -1394,8 +1465,9 @@ ul.plain li {
 }
 
 .transcript-actions .chip {
-  font-size: 0.66rem;
-  padding: 0.18rem 0.5rem;
+  font-size: 0.72rem;
+  padding: 0.26rem 0.6rem;
+  min-block-size: 28px;
 }
 
 /* The hidden attribute always wins, whatever display the class sets. */
@@ -1422,8 +1494,11 @@ ul.plain li {
   color: var(--ink);
 }
 
-.gcard a:hover {
+.gcard a:hover,
+.gcard a:focus-visible {
   color: var(--oxblood);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 .gcard .meta {
@@ -1458,6 +1533,8 @@ ul.plain li {
 
 .gcard:hover h3 a {
   color: var(--oxblood);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1494,4 +1571,25 @@ ul.plain li {
 
 td.res-type {
   white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .seg::before {
+    display: none;
+  }
+
+  .chip[aria-pressed="true"],
+  .chip.topic[aria-pressed="true"],
+  .seg-opt[aria-pressed="true"],
+  .chip.linkchip:hover,
+  .chip.linkchip:focus-visible {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .seg-opt[aria-pressed="true"] {
+    outline: 1px solid Highlight;
+  }
 }

@@ -155,6 +155,25 @@ export async function copyText(text, button) {
       delete button.dataset.copyTimer;
     }, 1400);
     button.dataset.copyTimer = String(timer);
+    if (typeof document !== "undefined" && document.body) {
+      let live = document.getElementById("dh-copy-status");
+      if (!live) {
+        live = document.createElement("span");
+        live.id = "dh-copy-status";
+        live.setAttribute("role", "status");
+        live.setAttribute("aria-live", "polite");
+        live.className = "visually-hidden";
+        document.body.appendChild(live);
+      }
+      live.textContent = "";
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => {
+          live.textContent = "Copied Markdown to clipboard";
+        });
+      } else {
+        live.textContent = "Copied Markdown to clipboard";
+      }
+    }
   }
   return ok;
 }

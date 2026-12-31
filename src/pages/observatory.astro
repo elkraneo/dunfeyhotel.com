@@ -628,7 +628,7 @@ const spanYears = years.length;
             md.className = "timestamp-link";
             md.href = sm;
             md.rel = "external";
-            md.title = "Read as Markdown on sosumi.ai";
+            md.setAttribute("aria-label", `${r.t} as Markdown on sosumi.ai`);
             md.textContent = ".md ↗";
             li.append(" · ", md);
           }
@@ -973,10 +973,6 @@ const spanYears = years.length;
     stroke-width: 1.5;
     cursor: pointer;
     transition: opacity 150ms ease;
-  }
-
-  .donut-slice.dim {
-    opacity: 0.62;
   }
 
   .donut-slice:hover path {

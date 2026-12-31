@@ -162,7 +162,7 @@ const total = resources.length;
             md.className = "timestamp-link";
             md.href = sm;
             md.rel = "external";
-            md.title = "Read as Markdown on sosumi.ai";
+            md.setAttribute("aria-label", `${r.title} as Markdown on sosumi.ai`);
             md.textContent = ".md ↗";
             resCell.append(" · ", md);
           }
@@ -210,16 +210,5 @@ const total = resources.length;
   .res-desc {
     margin: 0.15rem 0 0;
     max-width: 52ch;
-  }
-
-  table[data-dh-reactive] td a.timestamp-link {
-    font-weight: 400;
-    color: var(--ink-soft);
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-  }
-
-  table[data-dh-reactive] td a.timestamp-link:hover {
-    color: var(--oxblood);
   }
 </style>

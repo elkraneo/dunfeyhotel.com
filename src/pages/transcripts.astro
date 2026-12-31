@@ -38,7 +38,7 @@ const total = sessions.filter((s) => s.hasTranscript).length;
         <th scope="col">Topic</th>
         <th scope="col">Edition</th>
         <th scope="col" class="num">Min</th>
-        <th scope="col" colspan="3">Transcript</th>
+        <th scope="colgroup" colspan="3">Transcript</th>
       </tr>
     </thead>
     <tbody id="t-rows"></tbody>
@@ -136,12 +136,12 @@ const total = sessions.filter((s) => s.hasTranscript).length;
           const link = tr.querySelector("a");
           if (link) link.textContent = s.t;
           const cells = tr.querySelectorAll(".dl");
-          ([["srt", "Download subtitles"], ["txt", "Download plain text"]] as const).forEach(([kind, title], i) => {
+          ([["srt", "subtitles (.srt)"], ["txt", "plain text transcript (.txt)"]] as const).forEach(([kind, label], i) => {
             const b = document.createElement("button");
             b.type = "button";
             b.className = "chip";
             b.textContent = `↓ .${kind}`;
-            b.title = title;
+            b.setAttribute("aria-label", `Download ${s.t} ${label}`);
             b.addEventListener("click", (e) =>
               downloadTranscript(s.id, s.trs[state.lang], kind, e.currentTarget)
             );
@@ -153,7 +153,7 @@ const total = sessions.filter((s) => s.hasTranscript).length;
             a.className = "chip linkchip";
             a.href = sm;
             a.rel = "external";
-            a.title = "Read transcript as Markdown on sosumi.ai";
+            a.setAttribute("aria-label", `Read ${s.t} transcript as Markdown on sosumi.ai`);
             a.textContent = ".md ↗";
             cells[2].append(a);
           }
@@ -171,14 +171,4 @@ const total = sessions.filter((s) => s.hasTranscript).length;
     });
   </script>
 </Base>
-
-<style is:global>
-  table[data-dh-reactive] td.dl a.linkchip {
-    font-weight: var(--chip-weight);
-  }
-
-  table[data-dh-reactive] td.dl a.linkchip:hover {
-    color: var(--paper);
-  }
-</style>
 

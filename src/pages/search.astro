@@ -18,6 +18,7 @@ import Base from "../layouts/Base.astro";
     </p>
   </section>
 
+  <h2 class="visually-hidden">Search results</h2>
   <div class="s-controls">
     <p class="meta" id="s-count" role="status"></p>
     <span class="s-actions">
@@ -73,6 +74,25 @@ import Base from "../layouts/Base.astro";
             delete btn.dataset.copyTimer;
           }, 1400)
         );
+        if (document.body) {
+          let live = document.getElementById("dh-copy-status");
+          if (!live) {
+            live = document.createElement("span");
+            live.id = "dh-copy-status";
+            live.setAttribute("role", "status");
+            live.setAttribute("aria-live", "polite");
+            live.className = "visually-hidden";
+            document.body.appendChild(live);
+          }
+          live.textContent = "";
+          if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => {
+              live.textContent = "Copied Markdown to clipboard";
+            });
+          } else {
+            live.textContent = "Copied Markdown to clipboard";
+          }
+        }
       }
     };
     let includeLost = true;
@@ -149,9 +169,10 @@ import Base from "../layouts/Base.astro";
           const a = document.createElement("a");
           a.href = d.url;
           // Strip the "— lost & found" suffix; a badge carries the marker.
-          a.textContent = lost
+          const cleanTitle = lost
             ? (d.meta?.title ?? d.url).replace(/\s*—\s*lost & found$/i, "")
             : d.meta?.title ?? d.url;
+          a.textContent = cleanTitle;
           h.append(a);
           if (lost) {
             const badge = document.createElement("span");
@@ -172,12 +193,13 @@ import Base from "../layouts/Base.astro";
               const mdA = document.createElement("a");
               mdA.className = "timestamp-link";
               mdA.href = md;
+              mdA.setAttribute("aria-label", `${cleanTitle} Markdown dossier`);
               mdA.textContent = ".md";
               const smA = document.createElement("a");
               smA.className = "timestamp-link";
               smA.href = sosumi;
               smA.rel = "external";
-              smA.title = "Read transcript as Markdown on sosumi.ai";
+              smA.setAttribute("aria-label", `${cleanTitle} transcript as Markdown on sosumi.ai`);
               smA.textContent = "sosumi.ai ↗";
               links.append(mdA, " · ", smA);
               li.append(links);
@@ -421,7 +443,7 @@ import Base from "../layouts/Base.astro";
     text-transform: uppercase;
     vertical-align: middle;
     padding: 0.05rem 0.4rem;
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
     color: var(--ink-soft);
     white-space: nowrap;

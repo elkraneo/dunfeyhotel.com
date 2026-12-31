@@ -104,18 +104,27 @@ const mdBriefJson = JSON.stringify(briefLines.join("\n")).replace(/</g, "\\u003c
       </a>
       <p class="transcript-actions meta" id="agent-actions">
         Markdown
-        <a class="chip linkchip" href={`/sessions/${s.id}.md`}>.md</a>
+        <a
+          class="chip linkchip"
+          href={`/sessions/${s.id}.md`}
+          aria-label={`Read ${s.title} Markdown dossier`}
+        >.md</a>
         {sosumiSession && (
           <a
             class="chip linkchip"
             href={sosumiSession}
             rel="external"
-            title="Read transcript as Markdown on sosumi.ai"
+            aria-label={`Read ${s.title} transcript as Markdown on sosumi.ai`}
           >
             sosumi.ai ↗
           </a>
         )}
-        <button type="button" class="chip" id="copy-md-brief">Copy .md</button>
+        <button
+          type="button"
+          class="chip"
+          id="copy-md-brief"
+          aria-label={`Copy ${s.title} Markdown brief`}
+        >Copy .md</button>
       </p>
       <script is:inline type="application/json" id="session-md-brief" set:html={mdBriefJson} />
       {Object.keys(s.transcripts).length > 0 && (
@@ -131,8 +140,18 @@ const mdBriefJson = JSON.stringify(briefLines.join("\n")).replace(/</g, "\\u003c
         >
           Transcript
           <select class="theme-select" data-lang aria-label="Transcript language"></select>
-          <button type="button" class="chip" data-dl="srt">↓ .srt</button>
-          <button type="button" class="chip" data-dl="txt">↓ .txt</button>
+          <button
+            type="button"
+            class="chip"
+            data-dl="srt"
+            aria-label={`Download ${s.title} subtitles (.srt)`}
+          >↓ .srt</button>
+          <button
+            type="button"
+            class="chip"
+            data-dl="txt"
+            aria-label={`Download ${s.title} plain text transcript (.txt)`}
+          >↓ .txt</button>
           <a class="timestamp-link" href="/transcripts/">all transcripts</a>
         </p>
       )}
@@ -194,7 +213,7 @@ const mdBriefJson = JSON.stringify(briefLines.join("\n")).replace(/</g, "\\u003c
                       class="timestamp-link"
                       href={sm}
                       rel="external"
-                      title="Read as Markdown on sosumi.ai"
+                      aria-label={`${r.title ?? "Resource"} as Markdown on sosumi.ai`}
                     >
                       .md ↗
                     </a>
